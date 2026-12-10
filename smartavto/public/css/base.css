@@ -1,0 +1,22 @@
+/* Mobile First: базовые стили для телефона, расширения — через min-width */
+:root {
+  --color-bg: #f5f6f8;
+  --color-text: #1b1f27;
+  --color-accent: #0b5fff;
+  --color-card: #fff;
+  --gap: 1rem;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--color-text); background: var(--color-bg); }
+
+.header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--gap); padding: var(--gap); background: var(--color-card); }
+.header__logo { font-weight: 700; color: var(--color-accent); text-decoration: none; }
+.header__nav { display: flex; gap: var(--gap); }
+.header__link { color: inherit; text-decoration: none; }
+
+.page { padding: var(--gap); max-width: 1200px; margin: 0 auto; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); grid-template-columns: 1fr; }
+.footer { padding: var(--gap); text-align: center; }
+
+@media (min-width: 600px)  { .cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 992px)  { .cards { grid-template-columns: repeat(3, 1fr); } }

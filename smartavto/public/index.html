@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartAvto — автосалон</title>
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+  <!-- ЗАГОТОВКА для Ильяса: вёрстка по БЭМ, Mobile First. Заменить своей разметкой. -->
+  <header class="header">
+    <a class="header__logo" href="/">SmartAvto</a>
+    <nav class="header__nav" aria-label="Основное меню">
+      <a class="header__link" href="/">Главная</a>
+      <a class="header__link" href="/catalog.html">Каталог</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1 class="page__title">Каталог автомобилей</h1>
+    <!-- ЗАГОТОВКА для Вадима: сюда JS рисует карточки -->
+    <p class="status" id="status" role="status">Загрузка…</p>
+    <ul class="cards" id="cards"></ul>
+  </main>
+
+  <footer class="footer"><p class="footer__text">© 2026 SmartAvto</p></footer>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
