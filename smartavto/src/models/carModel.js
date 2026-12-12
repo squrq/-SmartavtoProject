@@ -24,10 +24,10 @@ async function findAll({ brand, body, minPrice, maxPrice, q, sort }) {
   const params = [];
   const add = (sql, value) => { params.push(value); where.push(sql.replace('?', `$${params.length}`)); };
 
-  if (brand) add('c.brand_id = ?', brand);
-  if (body) add('c.body_type_id = ?', body);
-  if (minPrice) add('c.price >= ?', minPrice);
-  if (maxPrice) add('c.price <= ?', maxPrice);
+  if (brand !== undefined) add('c.brand_id = ?', brand);
+  if (body !== undefined) add('c.body_type_id = ?', body);
+  if (minPrice !== undefined) add('c.price >= ?', minPrice);
+  if (maxPrice !== undefined) add('c.price <= ?', maxPrice);
   if (q) add("(b.name || ' ' || c.model) ILIKE ?", `%${q}%`);
 
   const sql = `${BASE} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
