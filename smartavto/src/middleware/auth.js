@@ -1,17 +1,32 @@
 const jwt = require('jsonwebtoken');
 const HttpError = require('../utils/HttpError');
 
+function readBearerToken(req) {
+  const header = req.get('authorization');
+  if (!header) return null;
+  const match = /^Bearer\s+([^\s]+)$/i.exec(header);
+  if (!match) throw new HttpError(401, 'Формат заголовка Authorization должен быть Bearer <token>');
+  return match[1];
+}
+
 // Необязательная авторизация: если токен есть и верный — заполняем req.user
 function optionalAuth(req, res, next) {
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  if (token) {
-    try { req.user = jwt.verify(token, process.env.JWT_SECRET); } catch { /* игнорируем */ }
+  try {
+    const token = readBearerToken(req);
+    if (token) req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch (error) {
+    next(error instanceof HttpError ? error : new HttpError(401, 'Токен недействителен или истёк'));
   }
-  next();
 }
 
 function requireAuth(req, res, next) {
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  let token;
+  try {
+    token = readBearerToken(req);
+  } catch (error) {
+    return next(error);
+  }
   if (!token) return next(new HttpError(401, 'Требуется авторизация'));
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
