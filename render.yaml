@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: smartavto
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: smartavto
+    buildCommand: npm ci && npm run build && npm test
+    startCommand: npm run db:migrate && npm start
+    initialDeployHook: npm run db:seed
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartavto-db
+          property: connectionString
+      - key: DB_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 2h
+
+databases:
+  - name: smartavto-db
+    databaseName: smartavto
+    user: smartavto
+    plan: free
+    region: frankfurt
+    ipAllowList: []

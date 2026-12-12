@@ -4,17 +4,73 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const healthController = require('./controllers/healthController');
 
 const app = express();
 
-// CORS: разрешаем только доверенные домены из .env
-const allowed = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
-app.use(cors({
-  origin: (origin, cb) => (!origin || allowed.includes(origin) ? cb(null, true) : cb(new Error('CORS: домен не разрешён'))),
-}));
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev')); // логирование
-app.use(express.json({ limit: '100kb' }));
+function configuredOrigins() {
+  return new Set((process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => {
+      let origin;
+      try {
+        origin = new URL(value);
+      } catch {
+        throw new Error(`Некорректный адрес в CORS_ORIGINS: ${value}`);
+      }
+      if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password
+        || origin.pathname !== '/' || origin.search || origin.hash) {
+        throw new Error(`В CORS_ORIGINS указывайте только origin (схема и домен): ${value}`);
+      }
+      return origin.origin;
+    }));
+}
+
+const allowedOrigins = configuredOrigins();
+const corsOptions = {
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Authorization', 'Content-Type'],
+  maxAge: 600,
+  optionsSuccessStatus: 204,
+};
+
+function corsForRequest(req, res, next) {
+  cors({
+    ...corsOptions,
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+
+      let parsedOrigin;
+      try {
+        parsedOrigin = new URL(origin);
+      } catch {
+        return callback(null, false);
+      }
+
+      // Разрешаем тот же origin, чтобы сайт и API на одном Express-сервере
+      // работали без ручной настройки CORS_ORIGINS.
+      let isSameOrigin = false;
+      try {
+        const requestOrigin = new URL(`${req.protocol}://${req.get('host')}`).origin;
+        isSameOrigin = parsedOrigin.origin === requestOrigin;
+      } catch {
+        // Некорректный Host не считается same-origin.
+      }
+      callback(null, isSameOrigin || allowedOrigins.has(parsedOrigin.origin));
+    },
+  })(req, res, next);
+}
+
+app.set('trust proxy', process.env.TRUST_PROXY === 'true');
+app.use(helmet());
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use(express.json({ limit: '100kb', strict: true }));
+
+app.use('/api', corsForRequest);
+app.get('/api/health', healthController.health);
+app.get('/api/ready', healthController.ready);
 
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/cars', require('./routes/carRoutes'));
