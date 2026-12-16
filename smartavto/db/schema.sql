@@ -22,6 +22,17 @@ CREATE TABLE cars (
   horsepower    SMALLINT,
   fuel          VARCHAR(20) NOT NULL CHECK (fuel IN ('petrol','diesel','hybrid','electric')),
   transmission  VARCHAR(20) NOT NULL CHECK (transmission IN ('manual','automatic')),
+  trim          VARCHAR(80),
+  vehicle_condition VARCHAR(10) NOT NULL DEFAULT 'used' CHECK (vehicle_condition IN ('new','used')),
+  drive_type    VARCHAR(10) CHECK (drive_type IN ('fwd','rwd','awd','4wd')),
+  doors         SMALLINT CHECK (doors BETWEEN 2 AND 6),
+  seats         SMALLINT CHECK (seats BETWEEN 1 AND 12),
+  torque_nm     INT CHECK (torque_nm > 0),
+  fuel_consumption NUMERIC(5,2) CHECK (fuel_consumption >= 0),
+  range_km      INT CHECK (range_km >= 0),
+  acceleration_seconds NUMERIC(4,1) CHECK (acceleration_seconds > 0),
+  top_speed_kmh SMALLINT CHECK (top_speed_kmh > 0),
+  warranty_months SMALLINT CHECK (warranty_months >= 0),
   mileage       INT NOT NULL DEFAULT 0 CHECK (mileage >= 0),
   color         VARCHAR(30),
   description   TEXT,
@@ -31,8 +42,17 @@ CREATE TABLE cars (
 CREATE TABLE car_images (
   id      SERIAL PRIMARY KEY,
   car_id  INT NOT NULL REFERENCES cars(id) ON DELETE CASCADE,
-  url     VARCHAR(255) NOT NULL,
+  url     VARCHAR(1000) NOT NULL,
   is_main BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE car_specifications (
+  id          SERIAL PRIMARY KEY,
+  car_id      INT NOT NULL REFERENCES cars(id) ON DELETE CASCADE,
+  name        VARCHAR(80) NOT NULL,
+  value       VARCHAR(255) NOT NULL,
+  sort_order  SMALLINT NOT NULL DEFAULT 0,
+  UNIQUE (car_id, name)
 );
 
 CREATE TABLE users (
@@ -40,7 +60,8 @@ CREATE TABLE users (
   full_name     VARCHAR(100) NOT NULL,
   email         VARCHAR(120) NOT NULL UNIQUE,
   password_hash VARCHAR(100) NOT NULL,
-  role          VARCHAR(10) NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
+  phone         VARCHAR(15) UNIQUE,
+  role          VARCHAR(10) NOT NULL DEFAULT 'user' CHECK (role IN ('user','operator','admin')),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -62,4 +83,5 @@ CREATE INDEX idx_cars_brand    ON cars(brand_id);
 CREATE INDEX idx_cars_body     ON cars(body_type_id);
 CREATE INDEX idx_cars_price    ON cars(price);
 CREATE INDEX idx_images_car    ON car_images(car_id);
+CREATE INDEX idx_car_specs_car ON car_specifications(car_id, sort_order);
 CREATE INDEX idx_requests_stat ON requests(status);

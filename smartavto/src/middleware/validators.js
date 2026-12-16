@@ -3,12 +3,22 @@ const { body, param, query } = require('express-validator');
 const PHONE_RE = /^\+?[0-9\s()-]+$/;
 const CAR_SORTS = ['price_asc', 'price_desc', 'year_desc', 'newest'];
 const REQUEST_STATUSES = ['new', 'in_progress', 'done', 'rejected'];
+const USER_ROLES = ['user', 'operator', 'admin'];
+
+const normalizePhone = (value) => value.replace(/\D/g, '');
 
 exports.register = [
   body('full_name').isString().withMessage('Имя должно быть текстом').bail()
     .trim().isLength({ min: 2, max: 100 }).withMessage('Имя: 2–100 символов'),
   body('email').isString().withMessage('Email должен быть текстом').bail()
     .trim().isLength({ max: 120 }).isEmail().withMessage('Некорректный email').normalizeEmail(),
+  body('phone').isString().withMessage('Телефон должен быть текстом').bail()
+    .trim().matches(PHONE_RE).withMessage('Некорректный номер телефона').bail()
+    .custom((value) => {
+      const digits = normalizePhone(value).length;
+      return digits >= 10 && digits <= 15;
+    }).withMessage('Номер телефона должен содержать от 10 до 15 цифр')
+    .customSanitizer(normalizePhone),
   body('password').isString().withMessage('Пароль должен быть текстом').bail()
     .isLength({ min: 8, max: 72 }).withMessage('Пароль: от 8 символов')
     .bail()
@@ -54,11 +64,41 @@ exports.car = [
   body('horsepower').optional({ nullable: true }).isInt({ min: 1, max: 3000 }).toInt(),
   body('fuel').isString().isIn(['petrol', 'diesel', 'hybrid', 'electric']),
   body('transmission').isString().isIn(['manual', 'automatic']),
+  body('trim').optional({ nullable: true }).isString().withMessage('Комплектация должна быть текстом').bail()
+    .trim().isLength({ max: 80 }),
+  body('condition').optional().isIn(['new', 'used']).withMessage('Укажите состояние автомобиля'),
+  body('drive_type').optional({ nullable: true }).isIn(['fwd', 'rwd', 'awd', '4wd']),
+  body('doors').optional({ nullable: true }).isInt({ min: 2, max: 6 }).toInt(),
+  body('seats').optional({ nullable: true }).isInt({ min: 1, max: 12 }).toInt(),
+  body('torque_nm').optional({ nullable: true }).isInt({ min: 1, max: 5000 }).toInt(),
+  body('fuel_consumption').optional({ nullable: true }).isFloat({ min: 0, max: 100 }).toFloat(),
+  body('range_km').optional({ nullable: true }).isInt({ min: 0, max: 3000 }).toInt(),
+  body('acceleration_seconds').optional({ nullable: true }).isFloat({ min: 0.1, max: 60 }).toFloat(),
+  body('top_speed_kmh').optional({ nullable: true }).isInt({ min: 1, max: 500 }).toInt(),
+  body('warranty_months').optional({ nullable: true }).isInt({ min: 0, max: 120 }).toInt(),
   body('mileage').optional().isInt({ min: 0 }).toInt(),
   body('color').optional({ nullable: true }).isString().withMessage('Цвет должен быть текстом').bail()
     .trim().isLength({ max: 30 }),
   body('description').optional({ nullable: true }).isString()
     .withMessage('Описание должно быть текстом').bail().trim().isLength({ max: 2000 }),
+  body('images').optional().isArray({ max: 8 }).withMessage('Можно добавить не более 8 фотографий')
+    .bail().custom((images) => images.every((url) => typeof url === 'string'
+      && url.length <= 1000
+      && (url.startsWith('/img/') || /^https:\/\//i.test(url))))
+    .withMessage('Фотографии должны быть HTTPS-ссылками или путями /img/'),
+  body('images').optional().customSanitizer((images) => images.map((url) => url.trim())),
+  body('specifications').optional().isArray({ max: 15 }).withMessage('Можно добавить не более 15 характеристик')
+    .bail().customSanitizer((items) => items.map((item) => ({
+      name: typeof item?.name === 'string' ? item.name.trim() : item?.name,
+      value: typeof item?.value === 'string' ? item.value.trim() : item?.value,
+    })))
+    .custom((items) => {
+      if (!items.every((item) => typeof item.name === 'string' && item.name.length > 0
+        && item.name.length <= 80 && typeof item.value === 'string'
+        && item.value.length > 0 && item.value.length <= 255)) return false;
+      const names = items.map((item) => item.name.toLocaleLowerCase());
+      return new Set(names).size === names.length;
+    }).withMessage('Укажите уникальные названия характеристик и значения до 255 символов'),
 ];
 
 exports.request = [
@@ -85,4 +125,18 @@ exports.requestStatus = [
 
 exports.requestQuery = [
   query('status').optional().isString().isIn(REQUEST_STATUSES).withMessage('Недопустимый статус заявки'),
+];
+
+exports.userPhoneQuery = [
+  query('phone').isString().withMessage('Укажите телефон').bail()
+    .trim().matches(PHONE_RE).withMessage('Некорректный номер телефона').bail()
+    .custom((value) => {
+      const digits = normalizePhone(value).length;
+      return digits >= 10 && digits <= 15;
+    }).withMessage('Номер телефона должен содержать от 10 до 15 цифр')
+    .customSanitizer(normalizePhone),
+];
+
+exports.userRole = [
+  body('role').isString().isIn(USER_ROLES).withMessage('Роль должна быть user, operator или admin'),
 ];

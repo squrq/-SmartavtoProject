@@ -64,7 +64,7 @@ function corsForRequest(req, res, next) {
 }
 
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'https:', 'data:'] } } }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(express.json({ limit: '100kb', strict: true }));
 
@@ -73,6 +73,7 @@ app.get('/api/health', healthController.health);
 app.get('/api/ready', healthController.ready);
 
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/cars', require('./routes/carRoutes'));
 app.use('/api/requests', require('./routes/requestRoutes'));
 app.use('/api', require('./routes/referenceRoutes')); // /brands, /body-types, /stats
