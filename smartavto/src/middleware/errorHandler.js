@@ -14,6 +14,7 @@ const DATABASE_ERRORS = {
 
 const UNAVAILABLE_DATABASE_CODES = new Set([
   '08000', '08003', '08006', '57P01', '57P02', '57P03',
+  'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND',
 ]);
 
 function errorHandler(err, req, res, next) {
