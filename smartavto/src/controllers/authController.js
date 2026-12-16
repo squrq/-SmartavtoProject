@@ -4,14 +4,15 @@ const User = require('../models/userModel');
 const HttpError = require('../utils/HttpError');
 const asyncHandler = require('../utils/asyncHandler');
 
-const sign = (u) => jwt.sign({ id: u.id, role: u.role }, process.env.JWT_SECRET,
+const sign = (u) => jwt.sign({ id: u.id }, process.env.JWT_SECRET,
   { expiresIn: process.env.JWT_EXPIRES_IN || '2h' });
 
 exports.register = asyncHandler(async (req, res) => {
-  const { full_name, email, password } = req.body;
+  const { full_name, email, phone, password } = req.body;
   if (await User.findByEmail(email)) throw new HttpError(409, 'Email уже зарегистрирован');
+  if ((await User.findByPhone(phone)).length) throw new HttpError(409, 'Телефон уже зарегистрирован');
   const password_hash = await bcrypt.hash(password, 10); // соль включена в bcrypt
-  const user = await User.create({ full_name, email, password_hash });
+  const user = await User.create({ full_name, email, phone, password_hash });
   res.status(201).json({ user, token: sign(user) });
 });
 
