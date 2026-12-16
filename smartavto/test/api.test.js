@@ -13,6 +13,8 @@ const app = require('../src/app');
 const db = require('../src/config/db');
 const { pool } = require('../src/config/db');
 const Car = require('../src/models/carModel');
+const User = require('../src/models/userModel');
+const Request = require('../src/models/requestModel');
 
 let server;
 let baseUrl;
@@ -56,6 +58,12 @@ test('the static storefront is served by the same Express app', async () => {
   const response = await fetch(`${baseUrl}/`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
+});
+
+test('the storefront vehicle illustration is served locally', async () => {
+  const response = await fetch(`${baseUrl}/img/hero-car.svg`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /image\/svg\+xml/);
 });
 
 test('configured external origins receive CORS permission', async () => {
@@ -154,13 +162,87 @@ test('malformed resource ids are rejected before database access', async () => {
 });
 
 test('admin request status filters are validated before database access', async () => {
-  const token = jwt.sign({ id: 1, role: 'admin' }, testSecret, { expiresIn: '2h' });
-  const response = await fetch(`${baseUrl}/api/requests?status=unknown`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await response.json();
-  assert.equal(response.status, 400);
-  assert.equal(data.code, 'VALIDATION_ERROR');
+  const original = User.findById;
+  User.findById = async () => ({ id: 1, role: 'admin' });
+  try {
+    const token = jwt.sign({ id: 1 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/requests?status=unknown`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(data.code, 'VALIDATION_ERROR');
+  } finally {
+    User.findById = original;
+  }
+});
+
+test('admin can find users by normalized phone and assign an operator role', async () => {
+  const originals = { findById: User.findById, findByPhone: User.findByPhone, updateRole: User.updateRole };
+  User.findById = async () => ({ id: 1, role: 'admin' });
+  User.findByPhone = async (phone) => {
+    assert.equal(phone, '77001234567');
+    return [{ id: 9, full_name: 'Айжан', email: 'aizhan@example.kz', phone, role: 'user' }];
+  };
+  User.updateRole = async (id, role, actorId) => {
+    assert.equal(id, 9);
+    assert.equal(role, 'operator');
+    assert.equal(actorId, 1);
+    return { outcome: 'updated', user: { id, full_name: 'Айжан', phone: '77001234567', role } };
+  };
+  try {
+    const token = jwt.sign({ id: 1 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const lookup = await fetch(`${baseUrl}/api/admin/users?phone=%2B7%20700%20123%2045%2067`, { headers });
+    assert.equal(lookup.status, 200);
+    assert.equal((await lookup.json()).user.role, 'user');
+
+    const updated = await fetch(`${baseUrl}/api/admin/users/9/role`, {
+      method: 'PATCH', headers, body: JSON.stringify({ role: 'operator' }),
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).user.role, 'operator');
+  } finally {
+    Object.assign(User, originals);
+  }
+});
+
+test('operators can work with customer requests but cannot assign account roles', async () => {
+  const originals = { findById: User.findById, findByPhone: User.findByPhone, findAll: Request.findAll };
+  User.findById = async () => ({ id: 4, role: 'operator' });
+  User.findByPhone = async () => { throw new Error('Operator must not search users'); };
+  Request.findAll = async () => [];
+  try {
+    const token = jwt.sign({ id: 4 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}` };
+    const requests = await fetch(`${baseUrl}/api/requests`, { headers });
+    assert.equal(requests.status, 200);
+    assert.deepEqual(await requests.json(), []);
+
+    const forbidden = await fetch(`${baseUrl}/api/admin/users?phone=77001234567`, { headers });
+    assert.equal(forbidden.status, 403);
+  } finally {
+    Object.assign(User, originals);
+  }
+});
+
+test('the last administrator cannot be demoted', async () => {
+  const originals = { findById: User.findById, updateRole: User.updateRole };
+  User.findById = async () => ({ id: 1, role: 'admin' });
+  User.updateRole = async () => ({ outcome: 'last_admin' });
+  try {
+    const token = jwt.sign({ id: 1 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/admin/users/1/role`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'operator' }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, 409);
+    assert.match(data.message, /последнего администратора/i);
+  } finally {
+    Object.assign(User, originals);
+  }
 });
 
 test('protected admin routes reject missing and invalid JWTs', async () => {
