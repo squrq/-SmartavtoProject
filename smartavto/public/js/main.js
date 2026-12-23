@@ -50,7 +50,7 @@ function setSignedIn(user, token) {
   if (token) state.token = token;
   if (state.token) localStorage.setItem('smartavto-token', state.token);
   $('#auth-open').classList.toggle('hidden', Boolean(user));
-  $('#dashboard-open').classList.toggle('hidden', !user || !['admin', 'operator'].includes(user.role));
+  $('#dashboard-open').classList.toggle('hidden', !user);
   $('#logout').classList.toggle('hidden', !user);
 }
 
@@ -250,6 +250,12 @@ function setAuthMode(mode) {
   $('#auth-name').required = registering;
   $('#auth-phone').required = registering;
   $('#auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+  const identifier = $('#auth-email');
+  identifier.name = registering ? 'email' : 'identifier';
+  identifier.type = registering ? 'email' : 'text';
+  identifier.autocomplete = registering ? 'email' : 'username';
+  identifier.placeholder = registering ? 'name@example.com' : 'name@example.com или +7 700 000 00 00';
+  $('label[for="auth-email"]').textContent = registering ? 'Email' : 'Email или телефон';
   $('#login-tab').classList.toggle('is-active', !registering);
   $('#login-tab').setAttribute('aria-selected', String(!registering));
   $('#register-tab').classList.toggle('is-active', registering);
@@ -274,11 +280,14 @@ function openRequest(type = 'consultation', car = null) {
   $('#request-dialog').showModal();
 }
 
-function openDashboard(tab = 'requests') {
-  if (!state.user || !['admin', 'operator'].includes(state.user.role)) return;
+function openDashboard(tab = 'profile') {
+  if (!state.user) return;
+  const isStaff = ['admin', 'operator'].includes(state.user.role);
+  $('#dashboard-title').textContent = isStaff ? 'Рабочий кабинет' : 'Личный кабинет';
   $('#dashboard-user').textContent = `${state.user.full_name} · ${state.user.email}`;
   $('#dashboard-role').textContent = labels.role[state.user.role];
-  const tabInfo = [{ id: 'requests', title: 'Обращения' }];
+  const tabInfo = [{ id: 'profile', title: 'Профиль' }, { id: 'my-requests', title: 'Мои обращения' }];
+  if (isStaff) tabInfo.push({ id: 'requests', title: 'Очередь' });
   if (state.user.role === 'admin') tabInfo.push({ id: 'cars', title: 'Автомобили' }, { id: 'users', title: 'Пользователи' });
   const tabs = $('#dashboard-tabs');
   tabs.replaceChildren();
@@ -287,26 +296,35 @@ function openDashboard(tab = 'requests') {
     button.type = 'button';
     button.role = 'tab';
     button.setAttribute('aria-selected', String(id === tab));
+    button.dataset.tab = id;
     button.addEventListener('click', () => switchDashboardTab(id));
     tabs.append(button);
   });
+  $('#profile-panel').classList.toggle('hidden', tab !== 'profile');
+  $('#my-requests-panel').classList.toggle('hidden', tab !== 'my-requests');
   $('#requests-panel').classList.toggle('hidden', tab !== 'requests');
   $('#cars-panel').classList.toggle('hidden', tab !== 'cars');
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
   $('#dashboard-dialog').showModal();
+  if (tab === 'profile') loadProfile();
+  if (tab === 'my-requests') loadMyRequests();
   if (tab === 'requests') loadRequests();
   if (tab === 'cars') loadAdminCars();
 }
 
 function switchDashboardTab(tab) {
   $$('.dashboard-tab').forEach((button) => {
-    const active = button.textContent === ({ requests: 'Обращения', cars: 'Автомобили', users: 'Пользователи' })[tab];
+    const active = button.dataset.tab === tab;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-selected', String(active));
   });
+  $('#profile-panel').classList.toggle('hidden', tab !== 'profile');
+  $('#my-requests-panel').classList.toggle('hidden', tab !== 'my-requests');
   $('#requests-panel').classList.toggle('hidden', tab !== 'requests');
   $('#cars-panel').classList.toggle('hidden', tab !== 'cars');
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
+  if (tab === 'profile') loadProfile();
+  if (tab === 'my-requests') loadMyRequests();
   if (tab === 'requests') loadRequests();
   if (tab === 'cars') loadAdminCars();
 }
@@ -335,7 +353,7 @@ function statusSelect(request) {
   return select;
 }
 
-function createRequestCard(request) {
+function createRequestCard(request, canManage = false) {
   const card = node('article', 'request-card');
   const primary = node('div', 'request-card__primary');
   primary.append(node('strong', '', request.name), node('span', '', `${labels.requestType[request.type] || 'Обращение'}${request.car ? ` · ${request.car}` : ''}`));
@@ -352,12 +370,75 @@ function createRequestCard(request) {
   }
 
   const controls = node('div', 'request-card__controls');
-  controls.append(statusSelect(request));
+  if (canManage) controls.append(statusSelect(request));
+  else controls.append(node('span', 'request-status-label', labels.status[request.status] || 'Новая'));
   const dateValue = new Date(request.created_at);
   const dateLabel = Number.isNaN(dateValue.getTime()) ? '' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(dateValue);
   controls.append(node('span', 'request-card__date', `№${request.id}${dateLabel ? ` · ${dateLabel}` : ''}`));
-  card.append(primary, contact, controls);
+  const conversationButton = node('button', 'button button--quiet request-thread-toggle', 'Переписка');
+  conversationButton.type = 'button';
+  const thread = node('div', 'request-thread hidden');
+  conversationButton.addEventListener('click', async () => {
+    const opening = thread.classList.contains('hidden');
+    thread.classList.toggle('hidden', !opening);
+    conversationButton.textContent = opening ? 'Скрыть переписку' : 'Переписка';
+    if (opening && !thread.dataset.loaded) await loadRequestThread(request, thread);
+  });
+  controls.append(conversationButton);
+  card.append(primary, contact, controls, thread);
   return card;
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+async function loadRequestThread(request, container) {
+  container.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
+  try {
+    const messages = await callApi(`/requests/${request.id}/messages`);
+    container.replaceChildren();
+    if (!messages.length) container.append(node('p', 'panel-message', 'Переписка начнётся, когда вы или оператор отправите первое сообщение.'));
+    const list = node('div', 'request-thread__messages');
+    for (const message of messages) {
+      const own = Number(message.sender_user_id) === Number(state.user?.id);
+      const item = node('article', `request-thread__message${own ? ' is-own' : ''}`);
+      const sender = message.sender_name || 'Сотрудник SmartAvto';
+      const role = labels.role[message.sender_role] || '';
+      item.append(node('strong', '', `${sender}${role ? ` · ${role}` : ''}`));
+      item.append(node('p', '', message.message));
+      item.append(node('time', '', formatDate(message.created_at)));
+      list.append(item);
+    }
+    if (messages.length) container.append(list);
+    const form = node('form', 'request-thread__form');
+    const textarea = node('textarea');
+    textarea.name = 'message';
+    textarea.rows = 2;
+    textarea.maxLength = 2000;
+    textarea.required = true;
+    textarea.placeholder = 'Напишите сообщение…';
+    const submit = node('button', 'button button--accent', 'Отправить');
+    submit.type = 'submit';
+    form.append(textarea, submit);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      try {
+        await callApi(`/requests/${request.id}/messages`, { method: 'POST', body: { message: textarea.value.trim() } });
+        await loadRequestThread(request, container);
+      } catch (error) {
+        showToast(error.message, true);
+        submit.disabled = false;
+      }
+    });
+    container.append(form);
+    container.dataset.loaded = 'true';
+  } catch (error) {
+    container.replaceChildren(node('p', 'form-message', error.message));
+    container.dataset.loaded = '';
+  }
 }
 
 async function loadRequests() {
@@ -369,10 +450,32 @@ async function loadRequests() {
     const list = $('#request-list');
     list.replaceChildren();
     status.textContent = requests.length ? `Обращений: ${requests.length}` : 'Пока обращений нет';
+    for (const request of requests) list.append(createRequestCard(request, true));
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function loadMyRequests() {
+  const status = $('#my-requests-status');
+  status.textContent = 'Загружаем обращения…';
+  try {
+    const requests = await callApi('/requests/mine');
+    const list = $('#my-request-list');
+    list.replaceChildren();
+    status.textContent = requests.length ? `Мои обращения: ${requests.length}` : 'Пока обращений нет. Вы можете записаться на консультацию.';
     for (const request of requests) list.append(createRequestCard(request));
   } catch (error) {
     status.textContent = error.message;
   }
+}
+
+function loadProfile() {
+  if (!state.user) return;
+  $('#profile-name').value = state.user.full_name || '';
+  $('#profile-email').value = state.user.email || '';
+  $('#profile-phone').value = state.user.phone || '';
+  setMessage('#profile-message');
 }
 
 async function loadAdminCars() {
@@ -629,6 +732,24 @@ $('#logout').addEventListener('click', () => {
 });
 $('#dashboard-open').addEventListener('click', () => openDashboard());
 $('#request-status-filter').addEventListener('change', loadRequests);
+$('#profile-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = $('button[type="submit"]', event.currentTarget);
+  button.disabled = true;
+  setMessage('#profile-message');
+  try {
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    const result = await callApi('/auth/me', { method: 'PATCH', body });
+    state.user = result.user;
+    $('#dashboard-user').textContent = `${state.user.full_name} · ${state.user.email}`;
+    showToast('Данные профиля сохранены');
+    loadProfile();
+  } catch (error) {
+    setMessage('#profile-message', error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 $('#car-create').addEventListener('click', () => openCarEditor());
 $('#car-form').addEventListener('submit', submitCar);
 $('#add-spec').addEventListener('click', () => addSpecRow());
@@ -655,6 +776,7 @@ $('#request-form').addEventListener('submit', async (event) => {
     form.reset();
     state.carForRequest = null;
     showToast('Запрос отправлен. Специалист свяжется с вами.');
+    if (state.user) loadMyRequests();
   } catch (error) {
     setMessage('#request-message-status', error.message);
   } finally {
