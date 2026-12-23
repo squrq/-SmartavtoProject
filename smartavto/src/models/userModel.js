@@ -3,6 +3,13 @@ const db = require('../config/db');
 const findByEmail = async (email) =>
   (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows[0];
 
+const findByLogin = async (identifier) => {
+  const value = String(identifier).trim();
+  if (value.includes('@')) return findByEmail(value.toLowerCase());
+  const phone = value.replace(/\D/g, '');
+  return (await db.query('SELECT * FROM users WHERE phone = $1', [phone])).rows[0];
+};
+
 const findById = async (id) =>
   (await db.query(
     'SELECT id, full_name, email, phone, role, created_at FROM users WHERE id = $1', [id])).rows[0];
@@ -18,6 +25,13 @@ const create = async ({ full_name, email, phone, password_hash, role = 'user' })
      VALUES ($1,$2,$3,$4,$5)
      RETURNING id, full_name, email, phone, role, created_at`,
     [full_name, email, phone, password_hash, role])).rows[0];
+
+const updateProfile = async (id, { full_name, email, phone }) =>
+  (await db.query(
+    `UPDATE users SET full_name = $1, email = $2, phone = $3
+     WHERE id = $4
+     RETURNING id, full_name, email, phone, role, created_at`,
+    [full_name, email, phone, id])).rows[0];
 
 async function updateRole(id, role, actorId) {
   const client = await db.pool.connect();
@@ -58,4 +72,4 @@ async function updateRole(id, role, actorId) {
   }
 }
 
-module.exports = { findByEmail, findById, findByPhone, create, updateRole };
+module.exports = { findByEmail, findByLogin, findById, findByPhone, create, updateProfile, updateRole };
