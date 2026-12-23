@@ -1,6 +1,7 @@
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
 
 const testSecret = 'smartavto-test-secret-that-is-long-enough';
 process.env.NODE_ENV = 'test';
@@ -223,6 +224,89 @@ test('operators can work with customer requests but cannot assign account roles'
     assert.equal(forbidden.status, 403);
   } finally {
     Object.assign(User, originals);
+  }
+});
+
+test('users can sign in with a normalized phone number', async () => {
+  const originalQuery = db.query;
+  const passwordHash = await bcrypt.hash('password1', 4);
+  let queryParams;
+  db.query = async (_text, params) => {
+    queryParams = params;
+    return { rows: [{ id: 8, full_name: 'Айжан', email: 'aizhan@example.kz', phone: '77001234567', role: 'user', password_hash: passwordHash }] };
+  };
+  try {
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: '+7 (700) 123-45-67', password: 'password1' }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).user.phone, '77001234567');
+    assert.deepEqual(queryParams, ['77001234567']);
+  } finally {
+    db.query = originalQuery;
+  }
+});
+
+test('users can update their profile without changing role', async () => {
+  const originals = { findById: User.findById, updateProfile: User.updateProfile };
+  User.findById = async () => ({ id: 8, role: 'user' });
+  User.updateProfile = async (id, data) => ({ id, ...data, role: 'user' });
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/auth/me`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: 'Айжан Нур', email: 'aizhan.nur@example.kz', phone: '+7 700 123 45 67' }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.user.phone, '77001234567');
+    assert.equal(data.user.role, 'user');
+  } finally {
+    Object.assign(User, originals);
+  }
+});
+
+test('customers can view and reply to their own requests, not other users requests', async () => {
+  const originals = {
+    findById: User.findById,
+    requestFindById: Request.findById,
+    findAll: Request.findAll,
+    findMessages: Request.findMessages,
+    addMessage: Request.addMessage,
+  };
+  User.findById = async () => ({ id: 8, role: 'user' });
+  Request.findAll = async (_status, userId) => {
+    assert.equal(userId, 8);
+    return [{ id: 21, user_id: 8 }];
+  };
+  Request.findById = async (id) => Number(id) === 21 ? { id: 21, user_id: 8 } : { id: 22, user_id: 9 };
+  Request.findMessages = async () => [{ id: 1, sender_user_id: 8, message: 'Уточните комплектацию' }];
+  Request.addMessage = async (id, senderId, role, message) => ({ id: 2, request_id: Number(id), sender_user_id: senderId, sender_role: role, message });
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const mine = await fetch(`${baseUrl}/api/requests/mine`, { headers });
+    assert.equal(mine.status, 200);
+    assert.equal((await mine.json())[0].id, 21);
+
+    const thread = await fetch(`${baseUrl}/api/requests/21/messages`, { headers });
+    assert.equal(thread.status, 200);
+    const reply = await fetch(`${baseUrl}/api/requests/21/messages`, {
+      method: 'POST', headers, body: JSON.stringify({ message: 'Спасибо, уточню.' }),
+    });
+    assert.equal(reply.status, 201);
+
+    const forbidden = await fetch(`${baseUrl}/api/requests/22/messages`, { headers });
+    assert.equal(forbidden.status, 403);
+  } finally {
+    User.findById = originals.findById;
+    Request.findById = originals.requestFindById;
+    Request.findAll = originals.findAll;
+    Request.findMessages = originals.findMessages;
+    Request.addMessage = originals.addMessage;
   }
 });
 
