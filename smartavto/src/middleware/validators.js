@@ -29,12 +29,35 @@ exports.register = [
 ];
 
 exports.login = [
-  body('email').isString().withMessage('Email должен быть текстом').bail()
-    .trim().isLength({ max: 120 }).isEmail().withMessage('Некорректный email').normalizeEmail(),
+  body().custom((value) => {
+    const identifier = value?.identifier ?? value?.email;
+    return typeof identifier === 'string' && identifier.trim().length > 0 && identifier.trim().length <= 120;
+  }).withMessage('Укажите email или номер телефона'),
+  body('identifier').optional().isString().trim().isLength({ min: 1, max: 120 }),
+  body('email').optional().isString().trim().isLength({ min: 1, max: 120 }),
   body('password').isString().withMessage('Пароль должен быть текстом').bail()
     .notEmpty().withMessage('Введите пароль')
     .custom((value) => Buffer.byteLength(value, 'utf8') <= 72)
     .withMessage('Пароль не должен превышать 72 байта в UTF-8'),
+];
+
+exports.profile = [
+  body('full_name').isString().withMessage('Имя должно быть текстом').bail()
+    .trim().isLength({ min: 2, max: 100 }).withMessage('Имя: 2–100 символов'),
+  body('email').isString().withMessage('Email должен быть текстом').bail()
+    .trim().isLength({ max: 120 }).isEmail().withMessage('Некорректный email').normalizeEmail(),
+  body('phone').isString().withMessage('Телефон должен быть текстом').bail()
+    .trim().matches(PHONE_RE).withMessage('Некорректный номер телефона').bail()
+    .custom((value) => {
+      const digits = normalizePhone(value).length;
+      return digits >= 10 && digits <= 15;
+    }).withMessage('Номер телефона должен содержать от 10 до 15 цифр')
+    .customSanitizer(normalizePhone),
+];
+
+exports.requestMessage = [
+  body('message').isString().withMessage('Сообщение должно быть текстом').bail()
+    .trim().isLength({ min: 1, max: 2000 }).withMessage('Сообщение: от 1 до 2000 символов'),
 ];
 
 exports.idParam = [param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt()];
