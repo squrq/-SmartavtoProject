@@ -17,14 +17,25 @@ exports.register = asyncHandler(async (req, res) => {
 });
 
 exports.login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
-  const user = await User.findByEmail(email);
-  // одинаковое сообщение, чтобы не раскрывать, существует ли email
+  const { identifier, email, password } = req.body;
+  const user = await User.findByLogin(identifier || email);
+  // одинаковое сообщение, чтобы не раскрывать, существует ли учётная запись
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-    throw new HttpError(401, 'Неверный email или пароль');
+    throw new HttpError(401, 'Неверный email, телефон или пароль');
   }
   const { password_hash, ...safe } = user;
   res.json({ user: safe, token: sign(user) });
+});
+
+exports.updateMe = asyncHandler(async (req, res) => {
+  try {
+    const user = await User.updateProfile(req.user.id, req.body);
+    if (!user) throw new HttpError(404, 'Пользователь не найден');
+    res.json({ user });
+  } catch (error) {
+    if (error.code === '23505') throw new HttpError(409, 'Email или телефон уже используется другим аккаунтом');
+    throw error;
+  }
 });
 
 exports.me = asyncHandler(async (req, res) => {
