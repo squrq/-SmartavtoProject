@@ -11,6 +11,7 @@
     "db:init": "node scripts/initDb.js",
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
+    "admin:bootstrap": "node scripts/bootstrapAdmin.js",
     "admin:create": "node scripts/createAdmin.js"
   },
   "engines": {
