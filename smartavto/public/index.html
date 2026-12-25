@@ -3,64 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121b2a">
+  <meta name="theme-color" content="#c92732">
   <meta name="description" content="Подберите автомобиль в SmartAvto: подробные характеристики, консультации специалистов и удобные заявки онлайн.">
   <title>SmartAvto — автомобили и консультации</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/base.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/base.css">
 </head>
-<body>
+<body data-page="home">
   <header class="site-header">
-    <a class="brand-mark" href="#home" aria-label="SmartAvto — на главную">
+    <a class="brand-mark" href="/" aria-label="SmartAvto — на главную">
       <span class="brand-mark__icon" aria-hidden="true">S</span>
       <span>smart<span>avto</span></span>
     </a>
     <nav class="site-nav" aria-label="Основное меню">
-      <a href="#catalog">Автомобили</a>
-      <a href="#about">О салоне</a>
-      <a href="#contact">Контакты</a>
+      <a href="/" data-route="home">Главная</a>
+      <a href="/catalog" data-route="catalog">Каталог</a>
+      <a href="/cabinet" data-route="cabinet">Кабинет</a>
     </nav>
     <div class="header-actions">
-      <a class="header-phone" href="tel:+77000000000">+7 (700) 000-00-00</a>
+      <a class="header-account hidden" id="header-account" href="/cabinet" aria-label="Личный кабинет"></a>
       <button class="button button--quiet" id="auth-open" type="button">Войти</button>
-      <button class="button button--dark hidden" id="dashboard-open" type="button">Кабинет</button>
       <button class="button button--quiet hidden" id="logout" type="button">Выйти</button>
     </div>
     <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false">☰</button>
   </header>
 
   <main>
-    <section class="hero" id="home">
+    <section class="hero" id="home" data-view="home">
       <div class="hero__content">
-        <p class="eyebrow"><span class="eyebrow__line"></span> АВТОМОБИЛИ, КОТОРЫМ ДОВЕРЯЮТ</p>
-        <h1>Ваша следующая<br>история начинается <em>здесь.</em></h1>
-        <p class="hero__copy">Подберите автомобиль для города, путешествий и важных перемен. Мы поможем сделать выбор уверенно.</p>
+        <p class="eyebrow"><span class="eyebrow__line"></span> АВТОСАЛОН SMARTAVTO</p>
+        <h1>Автомобили в <em>SmartAvto</em></h1>
+        <p class="hero__copy">Сравните модели, цены и характеристики. Если нужна помощь с выбором, напишите нашей команде.</p>
         <div class="hero__actions">
-          <a class="button button--accent" href="#catalog">Смотреть автомобили <span aria-hidden="true">↗</span></a>
+          <a class="button button--accent" href="/catalog">Смотреть автомобили <span aria-hidden="true">↗</span></a>
           <button class="button button--outline" type="button" data-consultation>Получить консультацию</button>
         </div>
-        <div class="hero__note"><span class="status-dot"></span> Поддержка специалистов на каждом этапе покупки</div>
       </div>
       <div class="hero__visual" aria-label="Автомобиль на дороге">
         <div class="hero__halo"></div>
-        <img class="hero__image" src="img/hero-car.svg" alt="Спортивный автомобиль на дороге">
-        <div class="hero__floating-card"><span class="floating-card__icon">✦</span><span><strong>Выбор без сомнений</strong><small>Подробно расскажем о каждом авто</small></span></div>
-        <span class="hero__vertical-label">SMARTAVTO · 2026</span>
+        <img class="hero__image" src="/img/showroom-hero.jpg" alt="Автомобиль на дороге">
       </div>
-      <div class="hero__index"><span>01</span><span class="hero__index-line"></span><span>03</span></div>
     </section>
 
-    <section class="benefits" id="about" aria-label="Преимущества SmartAvto">
-      <div class="benefit"><span class="benefit__number">01</span><div><strong>Проверенный выбор</strong><p>Автомобили с понятной историей</p></div></div>
-      <div class="benefit"><span class="benefit__number">02</span><div><strong>Честные характеристики</strong><p>Подробности без мелкого шрифта</p></div></div>
-      <div class="benefit"><span class="benefit__number">03</span><div><strong>Личная консультация</strong><p>Ответим на вопросы о покупке</p></div></div>
+    <section class="benefits-section" id="about" data-view="home"><div class="benefits-heading"><p class="eyebrow">SMARTAVTO</p><h2>Почему стоит выбрать нас</h2></div><div class="benefits">
+      <div class="benefit"><span class="benefit__number">01</span><div><strong>Выбор моделей</strong><p>Новые автомобили и машины с пробегом</p></div></div>
+      <div class="benefit"><span class="benefit__number">02</span><div><strong>Подробные характеристики</strong><p>Цены, комплектации и пробег в карточках</p></div></div>
+      <div class="benefit"><span class="benefit__number">03</span><div><strong>Поддержка в кабинете</strong><p>Задайте вопрос и получите ответ команды</p></div></div>
       <div class="benefit__counter"><strong id="car-count">—</strong><span>автомобилей<br>в каталоге</span></div>
-    </section>
+    </div></section>
 
-    <section class="catalog-section" id="catalog">
+    <section class="catalog-section" id="catalog" data-view="catalog">
       <div class="section-heading">
-        <div><p class="eyebrow"><span class="eyebrow__line"></span> НАЙДИТЕ СВОЙ АВТОМОБИЛЬ</p><h2>Избранное из каталога<span>.</span></h2></div>
-        <p class="section-heading__aside">Продуманный выбор. Подробные характеристики.<br>Ваш следующий маршрут — ближе, чем кажется.</p>
+        <div><h2>Каталог автомобилей</h2><p class="catalog-note">Учебный каталог. Цены и характеристики приведены для примера, фотографии показывают модели.</p></div>
       </div>
       <form class="filters" id="filters">
         <label class="filter-search"><span aria-hidden="true">⌕</span><input id="search" name="q" type="search" placeholder="Марка или модель" maxlength="60"></label>
@@ -75,17 +69,92 @@
       <ul class="car-grid" id="cars" aria-label="Автомобили в каталоге"></ul>
     </section>
 
-    <section class="consult-banner" id="contact">
+    <section class="consult-banner" id="contact" data-view="home catalog">
       <div class="consult-banner__mark" aria-hidden="true">S</div>
       <div><p class="eyebrow eyebrow--light"><span class="eyebrow__line"></span> МЫ РЯДОМ, КОГДА ВЫБИРАЕТЕ</p><h2>Есть вопросы?<br>Давайте обсудим.</h2><p>Оставьте номер, и специалист SmartAvto поможет с выбором автомобиля.</p></div>
       <button class="button button--light" type="button" data-consultation>Запросить консультацию <span aria-hidden="true">↗</span></button>
     </section>
+    <section class="cabinet-guest" id="cabinet-guest" data-view="cabinet">
+      <h1>Личный кабинет</h1>
+      <p>Войдите, чтобы увидеть свои обращения и ответы команды.</p>
+      <div class="cabinet-guest__actions">
+        <button class="button button--accent" id="cabinet-signin" type="button">Войти</button>
+        <button class="button button--quiet" id="cabinet-register" type="button">Создать аккаунт</button>
+      </div>
+    </section>
+  <section class="cabinet-panel" id="dashboard-dialog" data-view="cabinet" hidden>
+    <p class="eyebrow"><span class="eyebrow__line"></span> КАБИНЕТ SMARTAVTO</p>
+    <div class="dashboard-heading"><div class="dashboard-heading__identity"><div class="avatar avatar--large" id="dashboard-avatar"></div><div><h1 id="dashboard-title">Личный кабинет</h1><p id="dashboard-user"></p></div></div><span class="role-badge" id="dashboard-role"></span></div>
+    <div class="dashboard-tabs" id="dashboard-tabs" role="tablist" aria-label="Разделы кабинета"></div>
+    <section class="dashboard-panel hidden" id="profile-panel" aria-label="Мой профиль">
+      <div class="panel-heading"><div><h3>Мои данные</h3><p>Обновите контактные данные для связи с автосалоном</p></div></div>
+      <form class="profile-form" id="profile-form">
+        <div class="avatar-editor">
+          <div class="avatar avatar--large" id="profile-avatar"></div>
+          <div class="avatar-editor__actions">
+            <label class="button button--quiet" for="avatar-file">Изменить фото</label>
+            <input class="sr-only" id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp">
+            <button class="button button--quiet" id="avatar-remove" type="button">Удалить фото</button>
+          </div>
+        </div>
+        <div class="editor-grid">
+          <div class="field"><label for="profile-name">Имя</label><input id="profile-name" name="full_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+          <div class="field"><label for="profile-email">Email</label><input id="profile-email" name="email" type="email" required maxlength="120" autocomplete="email"></div>
+          <div class="field"><label for="profile-phone">Телефон</label><input id="profile-phone" name="phone" type="tel" required maxlength="25" autocomplete="tel"></div>
+        </div>
+        <p class="form-message" id="profile-message" role="status"></p>
+        <button class="button button--accent" type="submit">Сохранить профиль</button>
+      </form>
+    </section>
+    <section class="dashboard-panel hidden" id="my-requests-panel" aria-label="Мои обращения">
+      <div class="panel-heading"><div><h3>Покупки и консультации</h3><p>Следите за статусом заявки и переписывайтесь с менеджером.</p></div><button class="button button--accent" type="button" data-consultation>Новая консультация</button></div>
+      <p class="panel-message" id="my-requests-status" role="status"></p>
+      <div class="request-list" id="my-request-list"></div>
+    </section>
+    <section class="dashboard-panel hidden" id="support-panel" aria-label="Поддержка">
+      <div class="panel-heading"><div><h3>Поддержка</h3><p>Напишите команде SmartAvto. Ответ появится в этой переписке.</p></div></div>
+      <form class="support-form" id="support-form">
+        <label for="support-message">Ваш вопрос</label>
+        <textarea id="support-message" required maxlength="2000" rows="4"></textarea>
+        <p class="form-message" id="support-status" role="status"></p>
+        <button class="button button--accent" type="submit">Отправить в поддержку</button>
+      </form>
+      <div class="request-list" id="support-list"></div>
+    </section>
+    <section class="dashboard-panel" id="requests-panel" aria-label="Обращения">
+      <div class="panel-heading"><div><h3>Очередь обращений</h3><p>Свяжитесь с клиентом, ответьте в переписке и обновите статус</p></div><label class="compact-select"><span class="sr-only">Фильтр по статусу</span><select id="request-status-filter"><option value="">Все статусы</option><option value="new">Новые</option><option value="in_progress">В работе</option><option value="done">Завершены</option><option value="rejected">Отклонены</option></select></label></div>
+      <p class="panel-message" id="requests-status" role="status"></p>
+      <div class="queue-actions">
+        <label for="request-type-filter">Тип обращения</label>
+        <select id="request-type-filter">
+          <option value="">Все обращения</option>
+          <option value="purchase">Покупки</option>
+          <option value="consultation">Консультации</option>
+          <option value="support">Поддержка</option>
+        </select>
+        <button class="button button--quiet" id="queue-refresh" type="button">Обновить</button>
+      </div>
+      <div class="request-list" id="request-list"></div>
+    </section>
+    <section class="dashboard-panel hidden" id="cars-panel" aria-label="Управление каталогом">
+      <div class="panel-heading"><div><h3>Каталог автомобилей</h3><p>Добавление и редактирование карточек</p></div><button class="button button--accent" id="car-create" type="button">Добавить автомобиль <span aria-hidden="true">+</span></button></div>
+      <p class="panel-message" id="cars-status" role="status"></p>
+      <div class="admin-car-list" id="admin-car-list"></div>
+    </section>
+    <section class="dashboard-panel hidden" id="users-panel" aria-label="Управление ролями">
+      <div class="panel-heading"><div><h3>Роли пользователей</h3><p>Найдите учётную запись по номеру телефона</p></div></div>
+      <form class="user-lookup" id="user-lookup"><label for="user-phone">Телефон пользователя</label><div><input id="user-phone" type="tel" required placeholder="+7 700 000 00 00" maxlength="25"><button class="button button--dark" type="submit">Найти</button></div></form>
+      <p class="panel-message" id="user-lookup-status" role="status"></p>
+      <div class="user-result hidden" id="user-result"></div>
+    </section>
+  </section>
   </main>
 
   <footer class="site-footer">
-    <a class="brand-mark brand-mark--footer" href="#home"><span class="brand-mark__icon" aria-hidden="true">S</span><span>smart<span>avto</span></span></a>
-    <p>Автомобили, которые открывают новые маршруты.</p>
-    <a href="tel:+77000000000">+7 (700) 000-00-00</a>
+    <a class="brand-mark brand-mark--footer" href="/"><span class="brand-mark__icon" aria-hidden="true">S</span><span>smart<span>avto</span></span></a>
+    <a href="/catalog">Каталог</a>
+    <a href="/cabinet">Кабинет</a>
+    <a href="/cabinet?tab=support">Поддержка</a>
     <small>© 2026 SmartAvto. Все права защищены.</small>
   </footer>
 
@@ -127,45 +196,7 @@
     </form>
   </dialog>
 
-  <dialog class="dialog dialog--dashboard" id="dashboard-dialog" aria-labelledby="dashboard-title">
-    <button class="dialog__close" type="button" data-close aria-label="Закрыть">×</button>
-    <p class="eyebrow"><span class="eyebrow__line"></span> КАБИНЕТ SMARTAVTO</p>
-    <div class="dashboard-heading"><div><h2 id="dashboard-title">Личный кабинет</h2><p id="dashboard-user"></p></div><span class="role-badge" id="dashboard-role"></span></div>
-    <div class="dashboard-tabs" id="dashboard-tabs" role="tablist" aria-label="Разделы кабинета"></div>
-    <section class="dashboard-panel hidden" id="profile-panel" aria-label="Мой профиль">
-      <div class="panel-heading"><div><h3>Мои данные</h3><p>Обновите контактные данные для связи с автосалоном</p></div></div>
-      <form class="profile-form" id="profile-form">
-        <div class="editor-grid">
-          <div class="field"><label for="profile-name">Имя</label><input id="profile-name" name="full_name" required minlength="2" maxlength="100" autocomplete="name"></div>
-          <div class="field"><label for="profile-email">Email</label><input id="profile-email" name="email" type="email" required maxlength="120" autocomplete="email"></div>
-          <div class="field"><label for="profile-phone">Телефон</label><input id="profile-phone" name="phone" type="tel" required maxlength="25" autocomplete="tel"></div>
-        </div>
-        <p class="form-message" id="profile-message" role="status"></p>
-        <button class="button button--accent" type="submit">Сохранить профиль</button>
-      </form>
-    </section>
-    <section class="dashboard-panel hidden" id="my-requests-panel" aria-label="Мои обращения">
-      <div class="panel-heading"><div><h3>Мои обращения</h3><p>Здесь оператор ответит на ваши вопросы и сообщит статус</p></div><button class="button button--accent" type="button" data-consultation>Новая консультация</button></div>
-      <p class="panel-message" id="my-requests-status" role="status"></p>
-      <div class="request-list" id="my-request-list"></div>
-    </section>
-    <section class="dashboard-panel" id="requests-panel" aria-label="Обращения">
-      <div class="panel-heading"><div><h3>Очередь обращений</h3><p>Свяжитесь с клиентом, ответьте в переписке и обновите статус</p></div><label class="compact-select"><span class="sr-only">Фильтр по статусу</span><select id="request-status-filter"><option value="">Все статусы</option><option value="new">Новые</option><option value="in_progress">В работе</option><option value="done">Завершены</option><option value="rejected">Отклонены</option></select></label></div>
-      <p class="panel-message" id="requests-status" role="status"></p>
-      <div class="request-list" id="request-list"></div>
-    </section>
-    <section class="dashboard-panel hidden" id="cars-panel" aria-label="Управление каталогом">
-      <div class="panel-heading"><div><h3>Каталог автомобилей</h3><p>Добавление и редактирование карточек</p></div><button class="button button--accent" id="car-create" type="button">Добавить автомобиль <span aria-hidden="true">+</span></button></div>
-      <p class="panel-message" id="cars-status" role="status"></p>
-      <div class="admin-car-list" id="admin-car-list"></div>
-    </section>
-    <section class="dashboard-panel hidden" id="users-panel" aria-label="Управление ролями">
-      <div class="panel-heading"><div><h3>Роли пользователей</h3><p>Найдите учётную запись по номеру телефона</p></div></div>
-      <form class="user-lookup" id="user-lookup"><label for="user-phone">Телефон пользователя</label><div><input id="user-phone" type="tel" required placeholder="+7 700 000 00 00" maxlength="25"><button class="button button--dark" type="submit">Найти</button></div></form>
-      <p class="panel-message" id="user-lookup-status" role="status"></p>
-      <div class="user-result hidden" id="user-result"></div>
-    </section>
-  </dialog>
+
 
   <dialog class="dialog dialog--wide" id="car-editor-dialog" aria-labelledby="car-editor-title">
     <button class="dialog__close" type="button" data-close aria-label="Закрыть">×</button>
@@ -201,15 +232,15 @@
         <div class="field"><label for="car-seats">Мест</label><input id="car-seats" name="seats" type="number" min="1" max="12"></div>
         <div class="field"><label for="car-warranty">Гарантия, месяцев</label><input id="car-warranty" name="warranty_months" type="number" min="0" max="120"></div>
         <div class="field field--full"><label for="car-description">Описание</label><textarea id="car-description" name="description" rows="3" maxlength="2000"></textarea></div>
-        <div class="field field--full"><label for="car-images">Ссылки на фото <span class="optional">по одной на строке, максимум 8</span></label><textarea id="car-images" name="images" rows="3" placeholder="https://… или /img/cars/photo.jpg"></textarea></div>
+        <div class="field field--full"><label for="car-photos">Фотографии</label><input id="car-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><div id="car-photo-list" class="photo-list"></div></div>
       </div></fieldset>
-      <fieldset><legend>Дополнительные характеристики</legend><p class="fieldset-note">Например: «Клиренс — 180 мм», «Объём багажника — 500 л».</p><div id="spec-editor" class="spec-editor"></div><button class="text-button" id="add-spec" type="button">+ Добавить характеристику</button></fieldset>
+      <fieldset><legend>Дополнительные характеристики</legend><div id="spec-editor" class="spec-editor"></div><button class="text-button" id="add-spec" type="button">+ Добавить характеристику</button></fieldset>
       <p class="form-message" id="car-form-message" role="alert"></p>
       <div class="editor-actions"><button class="button button--quiet" type="button" data-close>Отмена</button><button class="button button--accent" type="submit">Сохранить автомобиль</button></div>
     </form>
   </dialog>
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>
