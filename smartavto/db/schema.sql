@@ -62,6 +62,10 @@ CREATE TABLE users (
   password_hash VARCHAR(100) NOT NULL,
   phone         VARCHAR(15) UNIQUE,
   role          VARCHAR(10) NOT NULL DEFAULT 'user' CHECK (role IN ('user','operator','admin')),
+  is_blocked    BOOLEAN NOT NULL DEFAULT FALSE,
+  blocked_at    TIMESTAMPTZ,
+  blocked_by    INT REFERENCES users(id) ON DELETE SET NULL,
+  block_reason  VARCHAR(255),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

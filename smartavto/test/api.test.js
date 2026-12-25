@@ -178,12 +178,12 @@ test('admin request status filters are validated before database access', async 
   }
 });
 
-test('admin can find users by normalized phone and assign an operator role', async () => {
-  const originals = { findById: User.findById, findByPhone: User.findByPhone, updateRole: User.updateRole };
+test('admin can find users by a partial normalized phone and assign an operator role', async () => {
+  const originals = { findById: User.findById, searchByPhone: User.searchByPhone, updateRole: User.updateRole };
   User.findById = async () => ({ id: 1, role: 'admin' });
-  User.findByPhone = async (phone) => {
-    assert.equal(phone, '77001234567');
-    return [{ id: 9, full_name: 'Айжан', email: 'aizhan@example.kz', phone, role: 'user' }];
+  User.searchByPhone = async (phone) => {
+    assert.equal(phone, '7705');
+    return [{ id: 9, full_name: 'Айжан', email: 'aizhan@example.kz', phone: '77000000000', role: 'user', is_blocked: false }];
   };
   User.updateRole = async (id, role, actorId) => {
     assert.equal(id, 9);
@@ -194,9 +194,11 @@ test('admin can find users by normalized phone and assign an operator role', asy
   try {
     const token = jwt.sign({ id: 1 }, testSecret, { expiresIn: '2h' });
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-    const lookup = await fetch(`${baseUrl}/api/admin/users?phone=%2B7%20700%20123%2045%2067`, { headers });
+    const lookup = await fetch(`${baseUrl}/api/admin/users?phone=%2B7%20705`, { headers });
     assert.equal(lookup.status, 200);
-    assert.equal((await lookup.json()).user.role, 'user');
+    const matches = await lookup.json();
+    assert.equal(matches.users.length, 1);
+    assert.equal(matches.users[0].role, 'user');
 
     const updated = await fetch(`${baseUrl}/api/admin/users/9/role`, {
       method: 'PATCH', headers, body: JSON.stringify({ role: 'operator' }),
@@ -205,6 +207,65 @@ test('admin can find users by normalized phone and assign an operator role', asy
     assert.equal((await updated.json()).user.role, 'operator');
   } finally {
     Object.assign(User, originals);
+  }
+});
+
+test('admin can open a user, edit profile data, and block the account', async () => {
+  const originals = {
+    findById: User.findById,
+    findAdminDetails: User.findAdminDetails,
+    updateProfile: User.updateProfile,
+    setBlocked: User.setBlocked,
+  };
+  User.findById = async () => ({ id: 1, role: 'admin' });
+  User.findAdminDetails = async (id) => ({
+    id: Number(id), full_name: 'Айжан', email: 'aizhan@example.kz', phone: '77000000000',
+    role: 'user', is_blocked: false, requests: [],
+  });
+  User.updateProfile = async (id, profile) => ({ id: Number(id), ...profile, role: 'user' });
+  User.setBlocked = async (id, isBlocked, reason, actorId) => {
+    assert.equal(Number(id), 9);
+    assert.equal(isBlocked, true);
+    assert.equal(reason, 'Спам');
+    assert.equal(actorId, 1);
+    return { outcome: 'updated', user: { id: 9, is_blocked: true } };
+  };
+  try {
+    const token = jwt.sign({ id: 1 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const details = await fetch(`${baseUrl}/api/admin/users/9`, { headers });
+    assert.equal(details.status, 200);
+    assert.equal((await details.json()).user.id, 9);
+
+    const profile = await fetch(`${baseUrl}/api/admin/users/9/profile`, {
+      method: 'PATCH', headers,
+      body: JSON.stringify({ full_name: 'Айжан Нур', email: 'aizhan.nur@example.kz', phone: '+7 700 000 00 00' }),
+    });
+    assert.equal(profile.status, 200);
+    assert.equal((await profile.json()).user.phone, '77000000000');
+
+    const blocked = await fetch(`${baseUrl}/api/admin/users/9/block`, {
+      method: 'PATCH', headers, body: JSON.stringify({ is_blocked: true, reason: 'Спам' }),
+    });
+    assert.equal(blocked.status, 200);
+    assert.equal((await blocked.json()).user.is_blocked, true);
+  } finally {
+    Object.assign(User, originals);
+  }
+});
+
+test('blocked accounts cannot use an existing session', async () => {
+  const original = User.findById;
+  User.findById = async () => ({ id: 8, role: 'user', is_blocked: true });
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(response.status, 403);
+    assert.match((await response.json()).message, /заблокирована/i);
+  } finally {
+    User.findById = original;
   }
 });
 

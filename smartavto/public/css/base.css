@@ -235,12 +235,37 @@ a { color: inherit; }
 .user-lookup { display: grid; max-width: 570px; gap: 7px; }
 .user-lookup > div { display: flex; gap: 9px; }
 .user-lookup input { flex: 1; }
-.user-result { max-width: 680px; margin-top: 14px; padding: 18px; border: 1px solid var(--line); background: var(--wash); }
+.user-lookup small { color: var(--muted); font-size: 9px; }
+.user-result { display: grid; max-width: 780px; gap: 8px; margin-top: 14px; }
+.user-result-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 15px; border: 1px solid var(--line); background: var(--wash); }
+.user-result-row .button { min-height: 34px; padding: 0 12px; font-size: 9px; white-space: nowrap; }
 .user-result__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .user-result__identity strong { display: block; font-size: 13px; }
 .user-result__identity span { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
 .user-result__actions { display: flex; align-items: center; gap: 9px; }
 .user-result__actions select { height: 38px; padding: 0 8px; border: 1px solid var(--line); background: white; color: var(--ink); font-size: 10px; }
+.user-detail { max-width: 780px; margin-top: 15px; padding: 18px; border: 1px solid var(--line); background: var(--wash); }
+.user-detail__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.user-detail__heading h4, .user-detail__section-title { margin: 0; font: 700 14px/1.35 'Manrope', sans-serif; }
+.user-detail__heading p, .user-detail__meta p { margin: 5px 0 0; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.user-state { padding: 6px 9px; border: 1px solid #b9d9c6; color: #356849; background: #eef8f1; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.user-state.is-blocked { border-color: #edcecb; color: #a7443f; background: #fcf0ef; }
+.user-detail__meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 13px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.user-edit-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 9px; }
+.user-edit-form .field { display: grid; gap: 5px; color: var(--muted); font-size: 9px; }
+.user-edit-form input, .user-detail__actions input, .user-detail__actions select { width: 100%; min-width: 0; height: 37px; padding: 0 9px; border: 1px solid var(--line); background: white; color: var(--ink); font-size: 10px; }
+.user-edit-form .button { height: 37px; font-size: 9px; }
+.user-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.user-detail__actions select { width: auto; min-width: 145px; }
+.user-detail__actions input { flex: 1; min-width: 170px; }
+.user-detail__actions .button { min-height: 37px; padding: 0 12px; font-size: 9px; }
+.user-detail__section-title { margin-top: 19px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 11px; }
+.user-detail__requests { display: grid; gap: 7px; margin-top: 9px; }
+.user-request-row { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--line); background: white; }
+.user-request-row strong, .user-request-row time { color: var(--ink-soft); font-size: 9px; }
+.user-request-row time, .user-request-row p { color: var(--muted); }
+.user-request-row p, .user-detail__empty { margin: 0; font-size: 10px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.user-detail__empty { color: var(--muted); }
 .editor-form { display: grid; gap: 17px; }
 .editor-form fieldset { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--line); }
 .editor-form legend { padding: 0 7px; color: var(--ink); font: 700 13px/1.2 'Manrope', sans-serif; }
@@ -352,6 +377,8 @@ a { color: inherit; }
   .admin-car-row .button--danger { grid-column: 2; }
   .user-result__top { align-items: flex-start; flex-direction: column; }
   .user-result__actions { flex-wrap: wrap; }
+  .user-result-row { align-items: flex-start; flex-direction: column; }
+  .user-edit-form { grid-template-columns: 1fr; }
   .editor-grid { grid-template-columns: 1fr; }
   .field--full { grid-column: auto; }
   .editor-form fieldset { padding: 12px 10px; }

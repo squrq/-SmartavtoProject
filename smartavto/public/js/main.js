@@ -850,50 +850,159 @@ async function findUser(event) {
   event.preventDefault();
   const status = $('#user-lookup-status');
   const result = $('#user-result');
+  const detail = $('#user-detail');
   result.classList.add('hidden');
+  detail.classList.add('hidden');
   status.textContent = 'Ищем пользователя…';
   const phone = $('#user-phone').value.trim();
   try {
     const data = await callApi(`/admin/users?phone=${encodeURIComponent(phone)}`);
-    if (!data.user) {
-      status.textContent = 'Пользователь с таким номером телефона не найден.';
+    const users = data.users || [];
+    if (!users.length) {
+      status.textContent = 'Пользователей с таким фрагментом номера не найдено.';
       return;
     }
-    status.textContent = '';
+    status.textContent = users.length === 50
+      ? 'Показаны первые 50 совпадений. Уточните номер, чтобы сократить список.'
+      : `Найдено аккаунтов: ${users.length}`;
     result.replaceChildren();
-    const top = node('div', 'user-result__top');
-    const identity = node('div', 'user-result__identity');
-    identity.append(node('strong', '', data.user.full_name), node('span', '', `${data.user.phone} · ${data.user.email}`));
-    const actions = node('div', 'user-result__actions');
-    const select = node('select');
-    select.setAttribute('aria-label', 'Роль пользователя');
-    for (const [value, label] of Object.entries(labels.role)) {
-      const option = node('option', '', label);
-      option.value = value;
-      option.selected = data.user.role === value;
-      select.append(option);
-    }
-    const save = node('button', 'button button--accent', 'Сохранить роль');
-    save.type = 'button';
-    save.addEventListener('click', async () => {
-      save.disabled = true;
-      try {
-        const updated = await callApi(`/admin/users/${data.user.id}/role`, { method: 'PATCH', body: { role: select.value } });
-        data.user = updated.user;
-        select.value = updated.user.role;
-        showToast(`Роль пользователя изменена: ${labels.role[updated.user.role]}`);
-      } catch (error) {
-        showToast(error.message, true);
-      } finally {
-        save.disabled = false;
-      }
+    users.forEach((user) => {
+      const row = node('article', 'user-result-row');
+      const identity = node('div', 'user-result__identity');
+      identity.append(
+        node('strong', '', user.full_name),
+        node('span', '', `${user.phone || 'Телефон не указан'} · ${user.email}`),
+        node('span', '', `${labels.role[user.role] || user.role}${user.is_blocked ? ' · Заблокирован' : ''} · заявок: ${user.requests_count}`),
+      );
+      const open = node('button', 'button button--accent', 'Открыть аккаунт');
+      open.type = 'button';
+      open.addEventListener('click', () => loadAdminUser(user.id));
+      row.append(identity, open);
+      result.append(row);
     });
-    actions.append(select, save);
-    top.append(identity, actions);
-    result.append(top);
     result.classList.remove('hidden');
   } catch (error) {
     status.textContent = error.message;
+  }
+}
+
+async function loadAdminUser(id) {
+  const detail = $('#user-detail');
+  detail.classList.remove('hidden');
+  detail.replaceChildren(node('p', 'panel-message', 'Загружаем аккаунт…'));
+  try {
+    const { user } = await callApi(`/admin/users/${id}`);
+    detail.replaceChildren();
+
+    const heading = node('div', 'user-detail__heading');
+    const identity = node('div');
+    identity.append(node('h4', '', user.full_name), node('p', '', `${user.phone || 'Телефон не указан'} · ${user.email}`));
+    heading.append(identity, node('span', `user-state${user.is_blocked ? ' is-blocked' : ''}`, user.is_blocked ? 'Заблокирован' : 'Активен'));
+    detail.append(heading);
+
+    const meta = node('div', 'user-detail__meta');
+    const created = new Date(user.created_at);
+    const createdText = Number.isNaN(created.getTime()) ? '—'
+      : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(created);
+    meta.append(node('p', '', `ID: ${user.id}`), node('p', '', `Зарегистрирован: ${createdText}`));
+    if (user.is_blocked && user.block_reason) meta.append(node('p', '', `Причина блокировки: ${user.block_reason}`));
+    detail.append(meta);
+
+    const editForm = node('form', 'user-edit-form');
+    const nameField = node('label', 'field');
+    nameField.append(node('span', '', 'Имя'), Object.assign(node('input'), { name: 'full_name', required: true, minLength: 2, maxLength: 100, value: user.full_name }));
+    const emailField = node('label', 'field');
+    emailField.append(node('span', '', 'Email'), Object.assign(node('input'), { name: 'email', type: 'email', required: true, maxLength: 120, value: user.email }));
+    const phoneField = node('label', 'field');
+    phoneField.append(node('span', '', 'Телефон'), Object.assign(node('input'), { name: 'phone', type: 'tel', required: true, maxLength: 25, value: user.phone || '' }));
+    const saveProfile = node('button', 'button button--dark', 'Сохранить данные');
+    saveProfile.type = 'submit';
+    editForm.append(nameField, emailField, phoneField, saveProfile);
+    editForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      saveProfile.disabled = true;
+      try {
+        const form = new FormData(editForm);
+        await callApi(`/admin/users/${user.id}/profile`, {
+          method: 'PATCH',
+          body: { full_name: form.get('full_name'), email: form.get('email'), phone: form.get('phone') },
+        });
+        showToast('Данные аккаунта сохранены');
+        await loadAdminUser(user.id);
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        saveProfile.disabled = false;
+      }
+    });
+    detail.append(editForm);
+
+    const actions = node('div', 'user-detail__actions');
+    const roleSelect = node('select');
+    roleSelect.setAttribute('aria-label', 'Роль пользователя');
+    for (const [value, label] of Object.entries(labels.role)) {
+      const option = node('option', '', label);
+      option.value = value;
+      option.selected = user.role === value;
+      roleSelect.append(option);
+    }
+    const saveRole = node('button', 'button button--accent', 'Сохранить роль');
+    saveRole.type = 'button';
+    saveRole.addEventListener('click', async () => {
+      saveRole.disabled = true;
+      try {
+        await callApi(`/admin/users/${user.id}/role`, { method: 'PATCH', body: { role: roleSelect.value } });
+        showToast(`Роль изменена: ${labels.role[roleSelect.value]}`);
+        await loadAdminUser(user.id);
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        saveRole.disabled = false;
+      }
+    });
+    const blockReason = node('input');
+    blockReason.type = 'text';
+    blockReason.maxLength = 255;
+    blockReason.placeholder = 'Причина блокировки (необязательно)';
+    blockReason.setAttribute('aria-label', 'Причина блокировки');
+    const block = node('button', `button${user.is_blocked ? ' button--dark' : ' button--danger'}`, user.is_blocked ? 'Разблокировать' : 'Заблокировать');
+    block.type = 'button';
+    block.disabled = Number(user.id) === Number(state.user?.id);
+    block.title = block.disabled ? 'Нельзя заблокировать свой аккаунт' : '';
+    block.addEventListener('click', async () => {
+      const nextBlocked = !user.is_blocked;
+      if (nextBlocked && !window.confirm(`Заблокировать аккаунт ${user.full_name}?`)) return;
+      block.disabled = true;
+      try {
+        await callApi(`/admin/users/${user.id}/block`, {
+          method: 'PATCH',
+          body: { is_blocked: nextBlocked, reason: nextBlocked ? blockReason.value.trim() : '' },
+        });
+        showToast(nextBlocked ? 'Аккаунт заблокирован' : 'Аккаунт разблокирован');
+        await loadAdminUser(user.id);
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        block.disabled = false;
+      }
+    });
+    actions.append(roleSelect, saveRole, blockReason, block);
+    detail.append(actions);
+
+    detail.append(node('h4', 'user-detail__section-title', `Заявки и обращения (${user.requests?.length || 0})`));
+    const requests = node('div', 'user-detail__requests');
+    (user.requests || []).forEach((request) => {
+      const row = node('article', 'user-request-row');
+      row.append(node('strong', '', `№${request.id} · ${labels.requestType[request.type] || request.type} · ${labels.status[request.status] || request.status}`));
+      const date = new Date(request.created_at);
+      if (!Number.isNaN(date.getTime())) row.append(node('time', '', new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' }).format(date)));
+      if (request.message) row.append(node('p', '', request.message));
+      requests.append(row);
+    });
+    if (!(user.requests || []).length) requests.append(node('p', 'user-detail__empty', 'У пользователя пока нет заявок и обращений.'));
+    detail.append(requests);
+  } catch (error) {
+    detail.replaceChildren(node('p', 'panel-message', error.message));
   }
 }
 
