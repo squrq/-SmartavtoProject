@@ -12,16 +12,80 @@ const findAll = async (status, userId = null) => {
   if (status) { params.push(status); conditions.push(`r.status = $${params.length}`); }
   if (userId !== null) { params.push(userId); conditions.push(`r.user_id = $${params.length}`); }
   return (await db.query(
-    `SELECT r.*, b.name || ' ' || c.model AS car
+    `SELECT r.*, b.name || ' ' || c.model AS car,
+            assigned.full_name AS manager_name
      FROM requests r
      LEFT JOIN cars c ON c.id = r.car_id
      LEFT JOIN brands b ON b.id = c.brand_id
+     LEFT JOIN users assigned ON assigned.id = r.assigned_operator_id
      ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
      ORDER BY r.created_at DESC`, params)).rows;
 };
 
 const findById = async (id) =>
-  (await db.query('SELECT id, user_id, assigned_operator_id FROM requests WHERE id = $1', [id])).rows[0];
+  (await db.query('SELECT id, user_id, assigned_operator_id, status FROM requests WHERE id = $1', [id])).rows[0];
+
+async function openSupport(user, message) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [347202, user.id]);
+    let request = (await client.query(
+      `SELECT * FROM requests
+       WHERE user_id = $1 AND type = 'support' AND status IN ('new', 'in_progress')
+       ORDER BY id DESC LIMIT 1`, [user.id])).rows[0];
+    if (!request) {
+      request = (await client.query(
+        `INSERT INTO requests (user_id, name, phone, email, type)
+         VALUES ($1,$2,$3,$4,'support') RETURNING *`,
+        [user.id, user.full_name, user.phone || '', user.email])).rows[0];
+    }
+    await client.query(
+      'INSERT INTO request_messages (request_id, sender_user_id, message) VALUES ($1,$2,$3)',
+      [request.id, user.id, message]);
+    await client.query('COMMIT');
+    return request;
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch { /* connection may already be closed */ }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+const assignOperator = async (id, operatorId) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const request = (await client.query(
+      'SELECT id, assigned_operator_id, status FROM requests WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!request) {
+      await client.query('COMMIT');
+      return { outcome: 'not_found' };
+    }
+    if (['done', 'rejected'].includes(request.status)) {
+      await client.query('COMMIT');
+      return { outcome: 'closed' };
+    }
+    if (request.assigned_operator_id && Number(request.assigned_operator_id) !== Number(operatorId)) {
+      await client.query('COMMIT');
+      return { outcome: 'assigned_to_other' };
+    }
+    const updated = (await client.query(
+      `UPDATE requests
+       SET assigned_operator_id = $2,
+           status = CASE WHEN status = 'new' THEN 'in_progress' ELSE status END
+       WHERE id = $1
+       RETURNING *`, [id, operatorId])).rows[0];
+    await client.query('COMMIT');
+    return { outcome: 'assigned', request: updated };
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch { /* connection may already be closed */ }
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 
 const findMessages = async (id) =>
   (await db.query(
@@ -47,7 +111,9 @@ const addMessage = async (id, senderId, senderRole, message) => {
        RETURNING id, request_id, sender_user_id, message, created_at`, [id, senderId, message]);
     if (senderRole === 'operator' || senderRole === 'admin') {
       await client.query(
-        `UPDATE requests SET assigned_operator_id = COALESCE(assigned_operator_id, $1)
+        `UPDATE requests
+         SET assigned_operator_id = COALESCE(assigned_operator_id, $1),
+             status = CASE WHEN status = 'new' THEN 'in_progress' ELSE status END
          WHERE id = $2`, [senderId, id]);
     }
     await client.query('COMMIT');
@@ -63,4 +129,4 @@ const addMessage = async (id, senderId, senderRole, message) => {
 const updateStatus = async (id, status) =>
   (await db.query('UPDATE requests SET status = $1 WHERE id = $2 RETURNING *', [status, id])).rows[0];
 
-module.exports = { create, findAll, findById, findMessages, addMessage, updateStatus };
+module.exports = { create, findAll, findById, assignOperator, openSupport, findMessages, addMessage, updateStatus };

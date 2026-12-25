@@ -76,7 +76,7 @@ CREATE TABLE requests (
   name       VARCHAR(100) NOT NULL,
   phone      VARCHAR(25) NOT NULL,
   email      VARCHAR(120),
-  type       VARCHAR(15) NOT NULL CHECK (type IN ('purchase','consultation')),
+  type       VARCHAR(15) NOT NULL CHECK (type IN ('purchase','consultation','support')),
   message    TEXT,
   assigned_operator_id INT REFERENCES users(id) ON DELETE SET NULL,
   status     VARCHAR(15) NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_progress','done','rejected')),

@@ -133,6 +133,39 @@ test('request validation rejects phone numbers without enough digits', async () 
   assert.equal(data.code, 'VALIDATION_ERROR');
 });
 
+test('purchase requests require a signed-in customer and a car', async () => {
+  const response = await fetch(`${baseUrl}/api/requests`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Иван Иванов', phone: '77001234567', type: 'purchase' }),
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).message, /войдите в аккаунт и выберите автомобиль/i);
+});
+
+test('signed-in customers can open a support conversation', async () => {
+  const originals = { findById: User.findById, openSupport: Request.openSupport };
+  User.findById = async () => ({ id: 8, role: 'user', full_name: 'Айжан', phone: '77001234567', email: 'aizhan@example.kz' });
+  Request.openSupport = async (user, message) => {
+    assert.equal(user.id, 8);
+    assert.equal(message, 'Помогите с заявкой');
+    return { id: 42, user_id: user.id, type: 'support' };
+  };
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/requests/support`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Помогите с заявкой' }),
+    });
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).type, 'support');
+  } finally {
+    User.findById = originals.findById;
+    Request.openSupport = originals.openSupport;
+  }
+});
+
 test('invalid JSON returns a client error instead of an internal error', async () => {
   const response = await fetch(`${baseUrl}/api/auth/register`, {
     method: 'POST',
@@ -266,6 +299,56 @@ test('blocked accounts cannot use an existing session', async () => {
     assert.match((await response.json()).message, /заблокирована/i);
   } finally {
     User.findById = original;
+  }
+});
+
+test('operators can accept, update, and answer their own request only', async () => {
+  const originals = {
+    findById: User.findById,
+    requestFindById: Request.findById,
+    assignOperator: Request.assignOperator,
+    updateStatus: Request.updateStatus,
+    addMessage: Request.addMessage,
+  };
+  User.findById = async () => ({ id: 4, role: 'operator' });
+  Request.assignOperator = async (id, operatorId) => {
+    assert.equal(Number(id), 21);
+    assert.equal(operatorId, 4);
+    return { outcome: 'assigned', request: { id: 21, assigned_operator_id: 4, status: 'in_progress' } };
+  };
+  Request.findById = async (id) => Number(id) === 21
+    ? { id: 21, user_id: 8, assigned_operator_id: 4, status: 'in_progress' }
+    : { id: 22, user_id: 9, assigned_operator_id: 5, status: 'in_progress' };
+  Request.updateStatus = async (id, status) => ({ id: Number(id), status });
+  Request.addMessage = async (id, senderId, role, message) => ({ id: 7, request_id: Number(id), sender_user_id: senderId, sender_role: role, message });
+  try {
+    const token = jwt.sign({ id: 4 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const accepted = await fetch(`${baseUrl}/api/requests/21/assign`, { method: 'POST', headers });
+    assert.equal(accepted.status, 200);
+    assert.equal((await accepted.json()).request.assigned_operator_id, 4);
+
+    const status = await fetch(`${baseUrl}/api/requests/21/status`, {
+      method: 'PATCH', headers, body: JSON.stringify({ status: 'done' }),
+    });
+    assert.equal(status.status, 200);
+    assert.equal((await status.json()).status, 'done');
+
+    const reply = await fetch(`${baseUrl}/api/requests/21/messages`, {
+      method: 'POST', headers, body: JSON.stringify({ message: 'Здравствуйте' }),
+    });
+    assert.equal(reply.status, 201);
+
+    const other = await fetch(`${baseUrl}/api/requests/22/messages`, {
+      method: 'POST', headers, body: JSON.stringify({ message: 'Ответ' }),
+    });
+    assert.equal(other.status, 403);
+  } finally {
+    Request.findById = originals.requestFindById;
+    Request.assignOperator = originals.assignOperator;
+    Request.updateStatus = originals.updateStatus;
+    Request.addMessage = originals.addMessage;
+    User.findById = originals.findById;
   }
 });
 
