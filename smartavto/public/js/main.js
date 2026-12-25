@@ -451,8 +451,30 @@ function createRequestCard(request, canManage = false) {
   }
 
   const controls = node('div', 'request-card__controls');
-  if (canManage) controls.append(statusSelect(request));
+  const isStaff = ['admin', 'operator'].includes(state.user?.role);
+  const assignedToMe = Number(request.assigned_operator_id) === Number(state.user?.id);
+  const canManageThis = state.user?.role === 'admin' || assignedToMe;
+  if (canManage && canManageThis) controls.append(statusSelect(request));
   else controls.append(node('span', 'request-status-label', labels.status[request.status] || 'Новая'));
+  if (canManage && request.assigned_operator_id && !assignedToMe && state.user?.role === 'operator') {
+    controls.append(node('span', 'request-card__manager', `Оператор: ${request.manager_name || 'назначен'}`));
+  }
+  if (canManage && !request.assigned_operator_id && isStaff && !['done', 'rejected'].includes(request.status)) {
+    const accept = node('button', 'button button--accent request-accept', 'Принять заявку');
+    accept.type = 'button';
+    accept.addEventListener('click', async () => {
+      accept.disabled = true;
+      try {
+        await callApi(`/requests/${request.id}/assign`, { method: 'POST' });
+        showToast(`Заявка №${request.id} принята`);
+        await loadRequests();
+      } catch (error) {
+        showToast(error.message, true);
+        accept.disabled = false;
+      }
+    });
+    controls.append(accept);
+  }
   const dateValue = new Date(request.created_at);
   const dateLabel = Number.isNaN(dateValue.getTime()) ? '' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(dateValue);
   controls.append(node('span', 'request-card__date', `№${request.id}${dateLabel ? ` · ${dateLabel}` : ''}`));
@@ -467,6 +489,9 @@ function createRequestCard(request, canManage = false) {
   });
   controls.append(conversationButton);
   card.append(primary, contact, controls);
+  if (!canManage && !request.manager_name && request.type !== 'purchase') {
+    card.append(node('p', 'request-card__stage', 'Оператор ещё не принял обращение. Ответ появится здесь.'));
+  }
   if (request.type === 'purchase') {
     const stages = {
       new: 'Заявка передана менеджеру. Ожидайте ответа в переписке.',
@@ -508,10 +533,23 @@ async function loadRequestThread(request, container) {
   try {
     const messages = await callApi(`/requests/${request.id}/messages`);
     container.replaceChildren();
+    if (request.manager_name) {
+      container.append(node('p', 'request-thread__assigned', `Ваш оператор: ${request.manager_name}`));
+    } else if (!request.assigned_operator_id && state.user?.role === 'user') {
+      container.append(node('p', 'request-thread__assigned', 'Оператор ещё не принял обращение. Вы можете оставить сообщение.'));
+    }
     container.append(renderThreadMessages(messages));
     container.dataset.requestId = request.id;
     if (['done', 'rejected'].includes(request.status)) {
       container.append(node('p', 'panel-message', 'Переписка закрыта.'));
+      container.dataset.loaded = 'true';
+      return;
+    }
+    if (state.user?.role === 'operator' && Number(request.assigned_operator_id) !== Number(state.user.id)) {
+      const assignedText = request.assigned_operator_id
+        ? `Обращение уже принял оператор ${request.manager_name || ''}. Переписка доступна для просмотра.`
+        : 'Примите обращение в очереди, чтобы отвечать клиенту.';
+      container.append(node('p', 'panel-message', assignedText));
       container.dataset.loaded = 'true';
       return;
     }
@@ -1180,9 +1218,13 @@ $('#request-form').addEventListener('submit', async (event) => {
     form.reset();
     state.carForRequest = null;
     showToast('Запрос отправлен. Специалист свяжется с вами.');
-    if (body.type === 'purchase') {
+    if (state.user) {
       location.assign(`/cabinet?tab=my-requests&request=${created.id}`);
-    } else if (state.user) loadMyRequests();
+    } else if (body.type === 'purchase') {
+      location.assign('/cabinet');
+    } else {
+      showToast('Войдите в кабинет, чтобы продолжить переписку с оператором.');
+    }
   } catch (error) {
     setMessage('#request-message-status', error.message);
   } finally {

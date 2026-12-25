@@ -213,10 +213,12 @@ a { color: inherit; }
 .request-card__contact a { display: inline-block; margin-top: 3px; color: var(--ink-soft); font-size: 9px; text-decoration: none; }
 .request-card__description { margin-top: 4px; }
 .request-card__controls { display: grid; gap: 5px; justify-items: end; }
+.request-card__controls .request-accept { min-height: 32px; padding: 0 10px; font-size: 9px; }
 .request-card__controls select { max-width: 130px; min-height: 32px; padding: 0 7px; border: 1px solid var(--line); background: white; color: var(--ink); font-size: 9px; }
 .request-card__date { color: #9aa0a8; font-size: 8px; white-space: nowrap; }
 .request-status-label { color: var(--ink-soft); font-size: 10px; font-weight: 700; }
 .request-thread { grid-column: 1 / -1; padding: 13px; border-top: 1px solid var(--line); background: #f8f9fa; }
+.request-thread__assigned { margin: 0 0 9px; color: var(--ink-soft); font-size: 10px; font-weight: 700; }
 .request-thread-toggle { min-height: 30px; padding: 0 9px; font-size: 9px; }
 .request-thread__messages { display: grid; gap: 8px; margin-bottom: 11px; }
 .request-thread__message { justify-self: start; max-width: min(720px, 90%); padding: 10px 12px; background: white; border: 1px solid var(--line); }
