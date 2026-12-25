@@ -79,6 +79,10 @@ app.use('/api/requests', require('./routes/requestRoutes'));
 app.use('/api', require('./routes/referenceRoutes')); // /brands, /body-types, /stats
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
+app.get(['/catalog', '/cabinet'], (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
 
 app.use(notFound);
 app.use(errorHandler);
