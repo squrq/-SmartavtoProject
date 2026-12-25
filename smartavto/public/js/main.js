@@ -11,6 +11,11 @@ const state = { token: localStorage.getItem('smartavto-token'), user: null, carF
 let photoCredits = {};
 let pendingRequest = null;
 let requestedThread = new URLSearchParams(location.search).get('request');
+let supportUnreadMessages = 0;
+let watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+let staffUnreadMessages = 0;
+let staffKnownRequestIds = null;
+const staffMessageIds = new Map();
 const labels = {
   fuel: { petrol: 'Бензин', diesel: 'Дизель', hybrid: 'Гибрид', electric: 'Электро' },
   transmission: { automatic: 'Автомат', manual: 'Механика' },
@@ -76,6 +81,76 @@ function showToast(message, isError = false) {
   const toast = node('div', `toast${isError ? ' toast--error' : ''}`, message);
   $('#toast-region').append(toast);
   window.setTimeout(() => toast.remove(), 4200);
+}
+
+function supportNotificationEnabled() {
+  return localStorage.getItem('smartavto-notifications') === 'enabled'
+    && 'Notification' in window && Notification.permission === 'granted';
+}
+
+function syncNotificationButton() {
+  const enabled = supportNotificationEnabled();
+  [$('#support-notifications'), $('#staff-notifications')].filter(Boolean).forEach(button => {
+    button.textContent = enabled ? 'Уведомления включены' : 'Включить уведомления';
+    button.setAttribute('aria-pressed', String(enabled));
+  });
+}
+
+function announce(title, message) {
+  if (document.hidden && supportNotificationEnabled()) {
+    try { new Notification(title, { body: message, tag: 'smartavto-chat' }); } catch { /* browser notifications may be unavailable */ }
+  } else {
+    showToast(message);
+  }
+}
+
+function updateSupportUnread() {
+  const tab = $('.dashboard-tab[data-tab="support"]');
+  if (!tab) return;
+  let badge = $('.dashboard-tab__badge', tab);
+  if (!badge) {
+    badge = node('span', 'dashboard-tab__badge');
+    badge.setAttribute('aria-label', 'Новые сообщения');
+    tab.append(badge);
+  }
+  badge.hidden = supportUnreadMessages < 1;
+  badge.textContent = supportUnreadMessages > 9 ? '9+' : String(supportUnreadMessages);
+}
+
+function updateStaffUnread() {
+  const tab = $('.dashboard-tab[data-tab="requests"]');
+  if (!tab) return;
+  let badge = $('.dashboard-tab__badge', tab);
+  if (!badge) {
+    badge = node('span', 'dashboard-tab__badge');
+    badge.setAttribute('aria-label', 'Новые сообщения');
+    tab.append(badge);
+  }
+  badge.hidden = staffUnreadMessages < 1;
+  badge.textContent = staffUnreadMessages > 9 ? '9+' : String(staffUnreadMessages);
+}
+
+async function enableSupportNotifications() {
+  if (!('Notification' in window)) {
+    showToast('Этот браузер не поддерживает уведомления', true);
+    return;
+  }
+  if (supportNotificationEnabled()) {
+    localStorage.removeItem('smartavto-notifications');
+    syncNotificationButton();
+    showToast('Уведомления выключены');
+    return;
+  }
+  const permission = Notification.permission === 'default'
+    ? await Notification.requestPermission() : Notification.permission;
+  if (permission === 'granted') {
+    localStorage.setItem('smartavto-notifications', 'enabled');
+    syncNotificationButton();
+    showToast('Будем сообщать о новых ответах');
+  } else {
+    syncNotificationButton();
+    showToast('Разрешите уведомления в настройках браузера', true);
+  }
 }
 
 function setSignedIn(user, token) {
@@ -300,7 +375,12 @@ async function openCarDetails(id) {
     const requestButton = node('button', 'button button--accent', 'Узнать условия покупки ↗');
     requestButton.type = 'button';
     requestButton.addEventListener('click', () => openRequest('purchase', car));
-    content.append(requestButton);
+    const chatButton = node('button', 'button button--quiet car-detail__chat-button', 'Спросить в чате');
+    chatButton.type = 'button';
+    chatButton.addEventListener('click', () => openRequest('consultation', car));
+    const actions = node('div', 'car-detail__actions');
+    actions.append(requestButton, chatButton);
+    content.append(actions);
     layout.append(visual, content);
     container.append(layout);
     $('#car-title').textContent = `${car.brand} ${car.model}`;
@@ -332,10 +412,10 @@ function setAuthMode(mode) {
 }
 
 function openRequest(type = 'consultation', car = null) {
-  if (type === 'purchase' && !state.user) {
+  if (car && !state.user) {
     pendingRequest = { type, car };
     openAuth();
-    showToast('Войдите, чтобы оформить заявку и переписываться с менеджером.');
+    showToast('Войдите, чтобы отправить автомобиль менеджеру в чат.');
     return;
   }
   state.carForRequest = car;
@@ -364,6 +444,7 @@ function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 
   if (isStaff) tabInfo.push({ id: 'requests', title: 'Очередь и чаты' });
   if (state.user.role === 'admin') tabInfo.push({ id: 'cars', title: 'Автомобили' }, { id: 'users', title: 'Пользователи' });
   const tabs = $('#dashboard-tabs');
+  $('#staff-notifications').hidden = !isStaff;
   tabs.replaceChildren();
   tabInfo.forEach(({ id, title }) => {
     const button = node('button', `dashboard-tab${id === tab ? ' is-active' : ''}`, title);
@@ -371,6 +452,20 @@ function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 
     button.role = 'tab';
     button.setAttribute('aria-selected', String(id === tab));
     button.dataset.tab = id;
+    if (id === 'support') {
+      const badge = node('span', 'dashboard-tab__badge');
+      badge.setAttribute('aria-label', 'Новые сообщения');
+      badge.hidden = supportUnreadMessages < 1;
+      badge.textContent = supportUnreadMessages > 9 ? '9+' : String(supportUnreadMessages);
+      button.append(badge);
+    }
+    if (id === 'requests') {
+      const badge = node('span', 'dashboard-tab__badge');
+      badge.setAttribute('aria-label', 'Новые сообщения');
+      badge.hidden = staffUnreadMessages < 1;
+      badge.textContent = staffUnreadMessages > 9 ? '9+' : String(staffUnreadMessages);
+      button.append(badge);
+    }
     button.addEventListener('click', () => switchDashboardTab(id));
     tabs.append(button);
   });
@@ -383,7 +478,7 @@ function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 
   if (tab === 'profile') loadProfile();
   if (tab === 'my-requests') loadMyRequests();
   if (tab === 'support') loadSupport();
-  if (tab === 'requests') loadRequests();
+  if (tab === 'requests') { staffUnreadMessages = 0; updateStaffUnread(); loadRequests(); }
   if (tab === 'cars') loadAdminCars();
 }
 
@@ -402,7 +497,7 @@ function switchDashboardTab(tab) {
   if (tab === 'profile') loadProfile();
   if (tab === 'my-requests') loadMyRequests();
   if (tab === 'support') loadSupport();
-  if (tab === 'requests') loadRequests();
+  if (tab === 'requests') { staffUnreadMessages = 0; updateStaffUnread(); loadRequests(); }
   if (tab === 'cars') loadAdminCars();
 }
 
@@ -533,10 +628,27 @@ async function loadRequestThread(request, container) {
   try {
     const messages = await callApi(`/requests/${request.id}/messages`);
     container.replaceChildren();
+    container.dataset.status = request.status;
+    container.dataset.managerName = request.manager_name || '';
+    container.dataset.lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
     if (request.manager_name) {
       container.append(node('p', 'request-thread__assigned', `Ваш оператор: ${request.manager_name}`));
     } else if (!request.assigned_operator_id && state.user?.role === 'user') {
       container.append(node('p', 'request-thread__assigned', 'Оператор ещё не принял обращение. Вы можете оставить сообщение.'));
+    }
+    if (request.car) {
+      const vehicle = node('div', 'request-vehicle-share');
+      if (request.car_image) {
+        const image = node('img');
+        image.src = request.car_image;
+        image.alt = '';
+        image.loading = 'lazy';
+        vehicle.append(image);
+      }
+      const details = node('span');
+      details.append(node('small', '', 'Автомобиль в заявке'), node('strong', '', request.car));
+      vehicle.append(details);
+      container.append(vehicle);
     }
     container.append(renderThreadMessages(messages));
     container.dataset.requestId = request.id;
@@ -588,6 +700,7 @@ async function loadRequests() {
   status.textContent = 'Загружаем обращения…';
   try {
     const all = await callApi(`/requests${filter ? `?status=${encodeURIComponent(filter)}` : ''}`);
+    if (!filter) staffKnownRequestIds = new Set(all.map(request => String(request.id)));
     const type = $('#request-type-filter').value;
     const requests = type ? all.filter(request => request.type === type) : all;
     const list = $('#request-list');
@@ -622,35 +735,169 @@ async function loadMyRequests() {
 
 async function loadSupport() {
   const list = $('#support-list');
-  const form = $('#support-form');
+  supportUnreadMessages = 0;
+  updateSupportUnread();
   list.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
   try {
     const requests = (await callApi('/requests/mine')).filter(request => request.type === 'support');
     const active = requests.find(request => ['new', 'in_progress'].includes(request.status));
-    form.hidden = Boolean(active);
-    list.replaceChildren();
-    for (const request of requests) {
-      const card = createRequestCard(request);
-      list.append(card);
-      if (request.id === active?.id) $('.request-thread-toggle', card).click();
+    const request = active || requests[0];
+    if (!request) {
+      list.dataset.requestId = '';
+      list.dataset.requestStatus = '';
+      list.replaceChildren(node('p', 'support-chat__empty', 'Напишите сообщение, чтобы начать разговор.'));
+      $('#support-operator').textContent = 'Команда SmartAvto';
+      $('#support-chat-status').textContent = 'Обычно отвечаем в течение рабочего дня';
+      watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+      return;
     }
+    const messages = await callApi(`/requests/${request.id}/messages`);
+    list.dataset.requestId = request.id;
+    list.dataset.requestStatus = request.status;
+    list.dataset.status = request.status;
+    list.dataset.managerName = request.manager_name || '';
+    const lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+    list.dataset.lastMessageId = lastMessageId;
+    watchedSupport = { id: request.id, lastMessageId, status: request.status, managerName: request.manager_name || '' };
+    list.replaceChildren(renderThreadMessages(messages));
+    $('#support-operator').textContent = request.manager_name || 'Команда SmartAvto';
+    const closed = ['done', 'rejected'].includes(request.status);
+    $('#support-chat-status').textContent = closed
+      ? 'Обращение завершено · можно начать новое'
+      : request.manager_name ? `На связи · ${labels.status[request.status] || 'в работе'}` : 'Оператор скоро подключится';
+    list.scrollTop = list.scrollHeight;
   } catch (error) {
     list.replaceChildren(node('p', 'form-message', error.message));
+    $('#support-chat-status').textContent = 'Не удалось загрузить переписку';
   }
 }
 
 async function refreshOpenThreads() {
-  if (!state.user || document.hidden || page !== 'cabinet') return;
-  for (const thread of $$('.request-thread[data-request-id]:not(.hidden)')) {
+  if (!state.user || page !== 'cabinet') return;
+  const isStaff = ['admin', 'operator'].includes(state.user.role);
+  let requests;
+  try {
+    requests = await callApi(isStaff ? '/requests' : '/requests/mine');
+  } catch {
+    return;
+  }
+  const requestsById = new Map(requests.map(request => [String(request.id), request]));
+  const openThreads = $$('.request-card .request-thread[data-request-id]:not(.hidden)');
+  for (const thread of openThreads) {
     if (!thread.getClientRects().length || thread.dataset.refreshing) continue;
     thread.dataset.refreshing = 'true';
     try {
+      const request = requestsById.get(String(thread.dataset.requestId));
       const messages = await callApi(`/requests/${thread.dataset.requestId}/messages`);
       $('.request-thread__messages', thread)?.replaceWith(renderThreadMessages(messages));
+      const lastMessageId = Number(thread.dataset.lastMessageId || 0);
+      const incoming = messages.filter(message => Number(message.id) > lastMessageId
+        && Number(message.sender_user_id) !== Number(state.user.id));
+      if (incoming.length) {
+        const latest = incoming[incoming.length - 1];
+        announce(latest.sender_name || 'Новое сообщение', latest.message);
+      }
+      thread.dataset.lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), lastMessageId);
+      if (request && thread.dataset.status && thread.dataset.status !== request.status) {
+        announce('Статус заявки изменён', labels.status[request.status] || request.status);
+      }
+      if (request) {
+        thread.dataset.status = request.status;
+        thread.dataset.managerName = request.manager_name || '';
+        const assigned = $('.request-thread__assigned', thread);
+        if (assigned && request.manager_name) assigned.textContent = `Ваш оператор: ${request.manager_name}`;
+        const closed = ['done', 'rejected'].includes(request.status);
+        if (closed && $('.request-thread__form', thread)) {
+          $('.request-thread__form', thread).remove();
+          thread.append(node('p', 'panel-message', 'Переписка закрыта.'));
+        }
+      }
     } catch {
     } finally {
       delete thread.dataset.refreshing;
     }
+  }
+
+  const activeSupport = requests.find(request => request.type === 'support' && ['new', 'in_progress'].includes(request.status))
+    || requests.find(request => request.type === 'support');
+  if (isStaff) {
+    if (staffKnownRequestIds === null) staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
+    else {
+      requests.forEach(request => {
+        if (!staffKnownRequestIds.has(String(request.id))) {
+          announce('Новая заявка', `${request.name} · ${labels.requestType[request.type] || 'Обращение'}`);
+        }
+      });
+      staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
+    }
+    const monitored = requests.filter(request => ['new', 'in_progress'].includes(request.status)
+      && (state.user.role === 'admin' || Number(request.assigned_operator_id) === Number(state.user.id)));
+    for (const request of monitored) {
+      try {
+        const messages = await callApi(`/requests/${request.id}/messages`);
+        const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+        const knownId = staffMessageIds.get(String(request.id));
+        if (knownId === undefined) staffMessageIds.set(String(request.id), latestId);
+        else {
+          const incoming = messages.filter(message => Number(message.id) > knownId
+            && Number(message.sender_user_id) !== Number(state.user.id));
+          if (incoming.length) {
+            const latest = incoming[incoming.length - 1];
+            if ($('.dashboard-tab.is-active')?.dataset.tab !== 'requests') {
+              staffUnreadMessages += incoming.length;
+              updateStaffUnread();
+            }
+            announce(latest.sender_name || 'Новое сообщение', latest.message);
+          }
+          staffMessageIds.set(String(request.id), Math.max(knownId, latestId));
+        }
+      } catch {
+      }
+    }
+    return;
+  }
+  if (!activeSupport) return;
+  try {
+    const messages = await callApi(`/requests/${activeSupport.id}/messages`);
+    const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+    if (String(watchedSupport.id) !== String(activeSupport.id)) {
+      watchedSupport = { id: activeSupport.id, lastMessageId: latestId, status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+    } else {
+      const incoming = messages.filter(message => Number(message.id) > watchedSupport.lastMessageId
+        && Number(message.sender_user_id) !== Number(state.user.id));
+      if (incoming.length) {
+        const latest = incoming[incoming.length - 1];
+        if ($('.dashboard-tab.is-active')?.dataset.tab !== 'support') {
+          supportUnreadMessages += incoming.length;
+          updateSupportUnread();
+        }
+        announce(latest.sender_name || 'Новое сообщение', latest.message);
+      }
+      if (watchedSupport.status !== activeSupport.status) {
+        announce('Статус обращения', labels.status[activeSupport.status] || activeSupport.status);
+      }
+      if (watchedSupport.managerName !== (activeSupport.manager_name || '') && activeSupport.manager_name) {
+        announce('Оператор подключился', activeSupport.manager_name);
+      }
+      watchedSupport = { id: activeSupport.id, lastMessageId: Math.max(latestId, watchedSupport.lastMessageId), status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+    }
+    const list = $('#support-list');
+    if (String(list.dataset.requestId) === String(activeSupport.id)) {
+      const wasNearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+      $('.request-thread__messages', list)?.replaceWith(renderThreadMessages(messages));
+      list.dataset.lastMessageId = watchedSupport.lastMessageId;
+      list.dataset.requestStatus = activeSupport.status;
+      list.dataset.status = activeSupport.status;
+      list.dataset.managerName = activeSupport.manager_name || '';
+      $('#support-operator').textContent = activeSupport.manager_name || 'Команда SmartAvto';
+      $('#support-chat-status').textContent = activeSupport.manager_name
+        ? ['done', 'rejected'].includes(activeSupport.status)
+          ? 'Обращение завершено · можно начать новое'
+          : `На связи · ${labels.status[activeSupport.status] || 'в работе'}`
+        : 'Оператор скоро подключится';
+      if (wasNearBottom) list.scrollTop = list.scrollHeight;
+    }
+  } catch {
   }
 }
 
@@ -1153,6 +1400,8 @@ $('#support-form').addEventListener('submit', async event => {
     button.disabled = false;
   }
 });
+$('#support-notifications').addEventListener('click', enableSupportNotifications);
+$('#staff-notifications').addEventListener('click', enableSupportNotifications);
 $('#request-status-filter').addEventListener('change', loadRequests);
 $('#request-type-filter').addEventListener('change', loadRequests);
 $('#queue-refresh').addEventListener('click', loadRequests);
@@ -1252,6 +1501,9 @@ async function boot() {
     if (response.ok) photoCredits = await response.json();
   } catch {
   }
+  const heroCredit = photoCredit('/img/cars/vehicle-01.webp');
+  if (heroCredit) $('#hero-photo-credit')?.append(heroCredit);
+  syncNotificationButton();
   if (state.token) {
     try {
       setSignedIn(await callApi('/auth/me'));

@@ -28,5 +28,5 @@ INSERT INTO car_specifications (car_id, name, value, sort_order) VALUES
  (6,'Запас хода','533 км',1),(6,'Объём багажника','594 л',2),(6,'Зарядка DC','До 250 кВт',3);
 
 INSERT INTO car_images (car_id, url, is_main) VALUES
- (1,'/img/cars/camry.svg',TRUE),(2,'/img/cars/lc300.svg',TRUE),(3,'/img/cars/bmw320.svg',TRUE),
- (4,'/img/cars/tucson.svg',TRUE),(5,'/img/cars/rio.svg',TRUE),(6,'/img/cars/model3.svg',TRUE);
+ (1,'/img/cars/vehicle-01.webp',TRUE),(2,'/img/cars/vehicle-02.webp',TRUE),(3,'/img/cars/vehicle-03.webp',TRUE),
+ (4,'/img/cars/vehicle-04.webp',TRUE),(5,'/img/cars/vehicle-05.webp',TRUE),(6,'/img/cars/vehicle-06.webp',TRUE);
