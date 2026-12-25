@@ -142,10 +142,11 @@
       <div class="admin-car-list" id="admin-car-list"></div>
     </section>
     <section class="dashboard-panel hidden" id="users-panel" aria-label="Управление ролями">
-      <div class="panel-heading"><div><h3>Роли пользователей</h3><p>Найдите учётную запись по номеру телефона</p></div></div>
-      <form class="user-lookup" id="user-lookup"><label for="user-phone">Телефон пользователя</label><div><input id="user-phone" type="tel" required placeholder="+7 700 000 00 00" maxlength="25"><button class="button button--dark" type="submit">Найти</button></div></form>
+      <div class="panel-heading"><div><h3>Управление пользователями</h3><p>Ищите по части номера, откройте карточку и управляйте аккаунтом</p></div></div>
+      <form class="user-lookup" id="user-lookup"><label for="user-phone">Телефон или часть номера</label><div><input id="user-phone" type="tel" required minlength="3" placeholder="Например, 770 или 7705" maxlength="25" autocomplete="tel"><button class="button button--dark" type="submit">Найти</button></div><small>Введите хотя бы 3 цифры. Поиск учитывает номера с пробелами и знаками.</small></form>
       <p class="panel-message" id="user-lookup-status" role="status"></p>
       <div class="user-result hidden" id="user-result"></div>
+      <div class="user-detail hidden" id="user-detail"></div>
     </section>
   </section>
   </main>

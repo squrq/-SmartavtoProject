@@ -155,11 +155,17 @@ exports.userPhoneQuery = [
     .trim().matches(PHONE_RE).withMessage('Некорректный номер телефона').bail()
     .custom((value) => {
       const digits = normalizePhone(value).length;
-      return digits >= 10 && digits <= 15;
-    }).withMessage('Номер телефона должен содержать от 10 до 15 цифр')
+      return digits >= 3 && digits <= 15;
+    }).withMessage('Для поиска введите не менее 3 цифр')
     .customSanitizer(normalizePhone),
 ];
 
 exports.userRole = [
   body('role').isString().isIn(USER_ROLES).withMessage('Роль должна быть user, operator или admin'),
+];
+
+exports.userBlock = [
+  body('is_blocked').isBoolean().withMessage('Укажите состояние блокировки').toBoolean(),
+  body('reason').optional({ values: 'falsy' }).isString().withMessage('Причина должна быть текстом').bail()
+    .trim().isLength({ max: 255 }).withMessage('Причина блокировки: не более 255 символов'),
 ];

@@ -23,6 +23,7 @@ exports.login = asyncHandler(async (req, res) => {
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     throw new HttpError(401, 'Неверный email, телефон или пароль');
   }
+  if (user.is_blocked) throw new HttpError(403, 'Учётная запись заблокирована. Обратитесь к администратору.');
   const { password_hash, ...safe } = user;
   res.json({ user: safe, token: sign(user) });
 });
