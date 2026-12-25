@@ -1,4 +1,3 @@
-// Единая обёртка над fetch: таймаут, JSON, понятные ошибки. Используют все модули фронтенда.
 export async function api(path, { method = 'GET', body, token } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);

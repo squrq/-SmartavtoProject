@@ -2,7 +2,15 @@ import { api } from './api.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const page = ({ '/catalog': 'catalog', '/cabinet': 'cabinet' })[location.pathname.replace(/\/$/, '')] || 'home';
+document.body.dataset.page = page;
+$$('[data-route]').forEach(link => {
+  if (link.dataset.route === page) link.setAttribute('aria-current', 'page');
+});
 const state = { token: localStorage.getItem('smartavto-token'), user: null, carForRequest: null };
+let photoCredits = {};
+let pendingRequest = null;
+let requestedThread = new URLSearchParams(location.search).get('request');
 const labels = {
   fuel: { petrol: 'Бензин', diesel: 'Дизель', hybrid: 'Гибрид', electric: 'Электро' },
   transmission: { automatic: 'Автомат', manual: 'Механика' },
@@ -10,7 +18,7 @@ const labels = {
   condition: { new: 'Новый', used: 'С пробегом' },
   role: { user: 'Пользователь', operator: 'Оператор', admin: 'Администратор' },
   status: { new: 'Новая', in_progress: 'В работе', done: 'Завершена', rejected: 'Отклонена' },
-  requestType: { purchase: 'Покупка автомобиля', consultation: 'Консультация' },
+  requestType: { purchase: 'Покупка автомобиля', consultation: 'Консультация', support: 'Поддержка' },
 };
 
 function callApi(path, options = {}) {
@@ -22,6 +30,31 @@ function node(tag, className, text) {
   if (className) el.className = className;
   if (text !== undefined && text !== null) el.textContent = text;
   return el;
+}
+
+function paintAvatar(container, user) {
+  container.replaceChildren();
+  const initials = (user?.full_name || 'SmartAvto').trim().split(/\s+/).slice(0, 2)
+    .map(part => part[0]?.toUpperCase() || '').join('');
+  container.textContent = initials;
+  if (user?.avatar_url) {
+    const image = node('img');
+    image.alt = '';
+    image.src = user.avatar_url;
+    image.addEventListener('error', () => image.remove(), { once: true });
+    container.append(image);
+  }
+}
+
+function refreshAvatars() {
+  const header = $('#header-account');
+  header.classList.toggle('hidden', !state.user);
+  if (!state.user) return;
+  header.classList.add('avatar');
+  paintAvatar(header, state.user);
+  paintAvatar($('#dashboard-avatar'), state.user);
+  paintAvatar($('#profile-avatar'), state.user);
+  $('#avatar-remove').hidden = !state.user.avatar_url;
 }
 
 function formatPrice(value) {
@@ -50,8 +83,11 @@ function setSignedIn(user, token) {
   if (token) state.token = token;
   if (state.token) localStorage.setItem('smartavto-token', state.token);
   $('#auth-open').classList.toggle('hidden', Boolean(user));
-  $('#dashboard-open').classList.toggle('hidden', !user);
   $('#logout').classList.toggle('hidden', !user);
+  $('#cabinet-guest').hidden = Boolean(user);
+  $('#dashboard-dialog').hidden = !user;
+  refreshAvatars();
+  if (user && page === 'cabinet') openDashboard();
 }
 
 function clearSession() {
@@ -97,6 +133,29 @@ function imageOrPlaceholder(url, className, alt, initials = 'SA') {
   return img;
 }
 
+function photoCredit(url) {
+  const credit = photoCredits[url];
+  if (!credit) return null;
+  const line = node('div', 'photo-credit');
+  line.append(document.createTextNode('Фото модели · '));
+  const source = node('a', '', credit.creator);
+  source.href = credit.source;
+  source.target = '_blank';
+  source.rel = 'noopener';
+  line.append(source, document.createTextNode(' · '));
+  if (credit.licenseUrl) {
+    const license = node('a', '', credit.license);
+    license.href = credit.licenseUrl;
+    license.target = '_blank';
+    license.rel = 'noopener';
+    line.append(license);
+  } else {
+    line.append(document.createTextNode(credit.license));
+  }
+  if (credit.changes) line.append(document.createTextNode(' · ' + credit.changes));
+  return line;
+}
+
 function createCarCard(car) {
   const card = node('li', 'car-card');
   const imageWrap = node('div', 'car-card__image-wrap');
@@ -128,6 +187,8 @@ function createCarCard(car) {
   detailButton.addEventListener('click', () => openCarDetails(car.id));
   bottom.append(price, detailButton);
   content.append(bottom);
+  const credit = photoCredit(car.image);
+  if (credit) content.append(credit);
   card.append(imageWrap, content);
   return card;
 }
@@ -184,6 +245,8 @@ async function openCarDetails(id) {
     const mainImage = imageOrPlaceholder(images[0], 'car-detail__main-image', `${car.brand} ${car.model}`, car.brand?.slice(0, 2).toUpperCase() || 'SA');
     if (mainImage.tagName === 'DIV') mainImage.className = 'car-detail__main-image';
     visual.append(mainImage);
+    const credit = photoCredit(images[0]);
+    if (credit) visual.append(credit);
     if (images.length > 1) {
       const thumbs = node('div', 'car-detail__thumbs');
       images.forEach((url, index) => {
@@ -197,6 +260,10 @@ async function openCarDetails(id) {
         button.addEventListener('click', () => {
           mainImage.src = url;
           mainImage.alt = img.alt;
+          const previousCredit = $('.photo-credit', visual);
+          if (previousCredit) previousCredit.remove();
+          const nextCredit = photoCredit(url);
+          if (nextCredit) mainImage.after(nextCredit);
           $$('.car-detail__thumb', thumbs).forEach((item) => item.classList.remove('is-active'));
           button.classList.add('is-active');
         });
@@ -265,11 +332,17 @@ function setAuthMode(mode) {
 }
 
 function openRequest(type = 'consultation', car = null) {
+  if (type === 'purchase' && !state.user) {
+    pendingRequest = { type, car };
+    openAuth();
+    showToast('Войдите, чтобы оформить заявку и переписываться с менеджером.');
+    return;
+  }
   state.carForRequest = car;
   const isPurchase = type === 'purchase';
-  $('#request-title').textContent = isPurchase ? `Запрос по автомобилю` : 'Записаться на консультацию';
+  $('#request-title').textContent = isPurchase ? 'Заявка на покупку' : 'Записаться на консультацию';
   $('#request-context').textContent = car
-    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. Оставьте контакты, и специалист расскажет об автомобиле и условиях покупки.`
+    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. Менеджер ответит в кабинете, уточнит условия и согласует просмотр. Оплата на сайте не производится.`
     : 'Оставьте контакты — специалист перезвонит и ответит на ваши вопросы.';
   $('#request-name').value = state.user?.full_name || '';
   $('#request-phone').value = state.user?.phone || '';
@@ -280,14 +353,15 @@ function openRequest(type = 'consultation', car = null) {
   $('#request-dialog').showModal();
 }
 
-function openDashboard(tab = 'profile') {
+function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 'profile') {
   if (!state.user) return;
   const isStaff = ['admin', 'operator'].includes(state.user.role);
+  if (!['profile', 'my-requests', 'support', ...(isStaff ? ['requests'] : []), ...(state.user.role === 'admin' ? ['cars', 'users'] : [])].includes(tab)) tab = 'profile';
   $('#dashboard-title').textContent = isStaff ? 'Рабочий кабинет' : 'Личный кабинет';
   $('#dashboard-user').textContent = `${state.user.full_name} · ${state.user.email}`;
   $('#dashboard-role').textContent = labels.role[state.user.role];
-  const tabInfo = [{ id: 'profile', title: 'Профиль' }, { id: 'my-requests', title: 'Мои обращения' }];
-  if (isStaff) tabInfo.push({ id: 'requests', title: 'Очередь' });
+  const tabInfo = [{ id: 'profile', title: 'Профиль' }, { id: 'my-requests', title: 'Покупки и заявки' }, { id: 'support', title: 'Поддержка' }];
+  if (isStaff) tabInfo.push({ id: 'requests', title: 'Очередь и чаты' });
   if (state.user.role === 'admin') tabInfo.push({ id: 'cars', title: 'Автомобили' }, { id: 'users', title: 'Пользователи' });
   const tabs = $('#dashboard-tabs');
   tabs.replaceChildren();
@@ -302,12 +376,13 @@ function openDashboard(tab = 'profile') {
   });
   $('#profile-panel').classList.toggle('hidden', tab !== 'profile');
   $('#my-requests-panel').classList.toggle('hidden', tab !== 'my-requests');
+  $('#support-panel').classList.toggle('hidden', tab !== 'support');
   $('#requests-panel').classList.toggle('hidden', tab !== 'requests');
   $('#cars-panel').classList.toggle('hidden', tab !== 'cars');
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
-  $('#dashboard-dialog').showModal();
   if (tab === 'profile') loadProfile();
   if (tab === 'my-requests') loadMyRequests();
+  if (tab === 'support') loadSupport();
   if (tab === 'requests') loadRequests();
   if (tab === 'cars') loadAdminCars();
 }
@@ -320,11 +395,13 @@ function switchDashboardTab(tab) {
   });
   $('#profile-panel').classList.toggle('hidden', tab !== 'profile');
   $('#my-requests-panel').classList.toggle('hidden', tab !== 'my-requests');
+  $('#support-panel').classList.toggle('hidden', tab !== 'support');
   $('#requests-panel').classList.toggle('hidden', tab !== 'requests');
   $('#cars-panel').classList.toggle('hidden', tab !== 'cars');
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
   if (tab === 'profile') loadProfile();
   if (tab === 'my-requests') loadMyRequests();
+  if (tab === 'support') loadSupport();
   if (tab === 'requests') loadRequests();
   if (tab === 'cars') loadAdminCars();
 }
@@ -357,7 +434,11 @@ function createRequestCard(request, canManage = false) {
   const card = node('article', 'request-card');
   const primary = node('div', 'request-card__primary');
   primary.append(node('strong', '', request.name), node('span', '', `${labels.requestType[request.type] || 'Обращение'}${request.car ? ` · ${request.car}` : ''}`));
+  if (request.manager_name) primary.append(node('span', 'request-card__manager', `Ответственный: ${request.manager_name}`));
   if (request.message) primary.append(node('span', 'request-card__description', request.message));
+  if (request.car_snapshot?.price) {
+    primary.append(node('span', 'request-card__manager', `Цена при заявке: ${formatPrice(request.car_snapshot.price)}`));
+  }
 
   const contact = node('div', 'request-card__contact');
   const tel = node('a', '', request.phone);
@@ -385,7 +466,17 @@ function createRequestCard(request, canManage = false) {
     if (opening && !thread.dataset.loaded) await loadRequestThread(request, thread);
   });
   controls.append(conversationButton);
-  card.append(primary, contact, controls, thread);
+  card.append(primary, contact, controls);
+  if (request.type === 'purchase') {
+    const stages = {
+      new: 'Заявка передана менеджеру. Ожидайте ответа в переписке.',
+      in_progress: 'Менеджер уточняет условия и согласует дальнейшие шаги.',
+      done: 'Работа по заявке завершена.',
+      rejected: 'Заявка закрыта без покупки.',
+    };
+    card.append(node('p', 'request-card__stage', stages[request.status] || ''));
+  }
+  card.append(thread);
   return card;
 }
 
@@ -394,24 +485,36 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+function renderThreadMessages(messages) {
+  const list = node('div', 'request-thread__messages');
+  if (!messages.length) list.append(node('p', 'panel-message', 'Сообщений пока нет.'));
+  for (const message of messages) {
+    const own = Number(message.sender_user_id) === Number(state.user?.id);
+    const item = node('article', `request-thread__message${own ? ' is-own' : ''}`);
+    const sender = message.sender_name || 'SmartAvto';
+    const role = labels.role[message.sender_role] || '';
+    const identity = node('div', 'thread-identity');
+    const avatar = node('span', 'avatar avatar--small');
+    paintAvatar(avatar, { full_name: sender, avatar_url: message.sender_avatar });
+    identity.append(avatar, node('strong', '', `${sender}${role ? ` · ${role}` : ''}`));
+    item.append(identity, node('p', '', message.message), node('time', '', formatDate(message.created_at)));
+    list.append(item);
+  }
+  return list;
+}
+
 async function loadRequestThread(request, container) {
   container.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
   try {
     const messages = await callApi(`/requests/${request.id}/messages`);
     container.replaceChildren();
-    if (!messages.length) container.append(node('p', 'panel-message', 'Переписка начнётся, когда вы или оператор отправите первое сообщение.'));
-    const list = node('div', 'request-thread__messages');
-    for (const message of messages) {
-      const own = Number(message.sender_user_id) === Number(state.user?.id);
-      const item = node('article', `request-thread__message${own ? ' is-own' : ''}`);
-      const sender = message.sender_name || 'Сотрудник SmartAvto';
-      const role = labels.role[message.sender_role] || '';
-      item.append(node('strong', '', `${sender}${role ? ` · ${role}` : ''}`));
-      item.append(node('p', '', message.message));
-      item.append(node('time', '', formatDate(message.created_at)));
-      list.append(item);
+    container.append(renderThreadMessages(messages));
+    container.dataset.requestId = request.id;
+    if (['done', 'rejected'].includes(request.status)) {
+      container.append(node('p', 'panel-message', 'Переписка закрыта.'));
+      container.dataset.loaded = 'true';
+      return;
     }
-    if (messages.length) container.append(list);
     const form = node('form', 'request-thread__form');
     const textarea = node('textarea');
     textarea.name = 'message';
@@ -446,7 +549,9 @@ async function loadRequests() {
   const status = $('#requests-status');
   status.textContent = 'Загружаем обращения…';
   try {
-    const requests = await callApi(`/requests${filter ? `?status=${encodeURIComponent(filter)}` : ''}`);
+    const all = await callApi(`/requests${filter ? `?status=${encodeURIComponent(filter)}` : ''}`);
+    const type = $('#request-type-filter').value;
+    const requests = type ? all.filter(request => request.type === type) : all;
     const list = $('#request-list');
     list.replaceChildren();
     status.textContent = requests.length ? `Обращений: ${requests.length}` : 'Пока обращений нет';
@@ -460,21 +565,65 @@ async function loadMyRequests() {
   const status = $('#my-requests-status');
   status.textContent = 'Загружаем обращения…';
   try {
-    const requests = await callApi('/requests/mine');
+    const requests = (await callApi('/requests/mine')).filter(request => request.type !== 'support');
     const list = $('#my-request-list');
     list.replaceChildren();
     status.textContent = requests.length ? `Мои обращения: ${requests.length}` : 'Пока обращений нет. Вы можете записаться на консультацию.';
-    for (const request of requests) list.append(createRequestCard(request));
+    for (const request of requests) {
+      const card = createRequestCard(request);
+      list.append(card);
+      if (String(request.id) === requestedThread) {
+        requestedThread = null;
+        $('.request-thread-toggle', card).click();
+      }
+    }
   } catch (error) {
     status.textContent = error.message;
   }
 }
+
+async function loadSupport() {
+  const list = $('#support-list');
+  const form = $('#support-form');
+  list.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
+  try {
+    const requests = (await callApi('/requests/mine')).filter(request => request.type === 'support');
+    const active = requests.find(request => ['new', 'in_progress'].includes(request.status));
+    form.hidden = Boolean(active);
+    list.replaceChildren();
+    for (const request of requests) {
+      const card = createRequestCard(request);
+      list.append(card);
+      if (request.id === active?.id) $('.request-thread-toggle', card).click();
+    }
+  } catch (error) {
+    list.replaceChildren(node('p', 'form-message', error.message));
+  }
+}
+
+async function refreshOpenThreads() {
+  if (!state.user || document.hidden || page !== 'cabinet') return;
+  for (const thread of $$('.request-thread[data-request-id]:not(.hidden)')) {
+    if (!thread.getClientRects().length || thread.dataset.refreshing) continue;
+    thread.dataset.refreshing = 'true';
+    try {
+      const messages = await callApi(`/requests/${thread.dataset.requestId}/messages`);
+      $('.request-thread__messages', thread)?.replaceWith(renderThreadMessages(messages));
+    } catch {
+    } finally {
+      delete thread.dataset.refreshing;
+    }
+  }
+}
+
+window.setInterval(refreshOpenThreads, 12000);
 
 function loadProfile() {
   if (!state.user) return;
   $('#profile-name').value = state.user.full_name || '';
   $('#profile-email').value = state.user.email || '';
   $('#profile-phone').value = state.user.phone || '';
+  refreshAvatars();
   setMessage('#profile-message');
 }
 
@@ -534,9 +683,67 @@ function addSpecRow(name = '', value = '') {
   $('#spec-editor').append(row);
 }
 
+let carPhotos = [];
+
+function renderCarPhotos() {
+  const list = $('#car-photo-list');
+  list.replaceChildren();
+  carPhotos.forEach((photo, index) => {
+    const item = node('div', 'photo-item');
+    const image = node('img');
+    image.src = photo.url || photo.preview;
+    image.alt = `Фотография ${index + 1}`;
+    const controls = node('div', 'photo-item__controls');
+    if (index > 0) {
+      const primary = node('button', '', 'Сделать основной');
+      primary.type = 'button';
+      primary.addEventListener('click', () => {
+        carPhotos.splice(index, 1);
+        carPhotos.unshift(photo);
+        renderCarPhotos();
+      });
+      controls.append(primary);
+    }
+    const remove = node('button', '', 'Удалить');
+    remove.type = 'button';
+    remove.addEventListener('click', () => { carPhotos.splice(index, 1); renderCarPhotos(); });
+    controls.append(remove);
+    item.append(image, controls);
+    list.append(item);
+  });
+}
+
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ file, preview: reader.result });
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadCarPhotos() {
+  const pending = carPhotos.filter(photo => photo.file);
+  if (pending.length) {
+    const data = new FormData();
+    pending.forEach(photo => data.append('photos', photo.file));
+    const response = await fetch('/api/car-photos', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${state.token}` },
+      body: data,
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.message || 'Не удалось загрузить фотографии');
+    pending.forEach((photo, index) => { photo.url = result.urls[index]; delete photo.file; delete photo.preview; });
+  }
+  return carPhotos.map(photo => photo.url);
+}
+
 function openCarEditor(car = null) {
   const form = $('#car-form');
   form.reset();
+  carPhotos = (car?.images || []).map(image => ({ url: image.url }));
+  renderCarPhotos();
   $('#car-form-message').textContent = '';
   $('#spec-editor').replaceChildren();
   const fields = ['id', 'brand_id', 'model', 'body_type_id', 'year', 'price', 'condition', 'trim', 'color', 'fuel', 'transmission', 'engine_volume', 'horsepower', 'torque_nm', 'fuel_consumption', 'range_km', 'acceleration_seconds', 'top_speed_kmh', 'drive_type', 'mileage', 'doors', 'seats', 'warranty_months', 'description'];
@@ -546,7 +753,6 @@ function openCarEditor(car = null) {
   });
   if (car) {
     $('#car-editor-title').textContent = `Изменить ${car.brand} ${car.model}`;
-    $('#car-images').value = (car.images || []).map((image) => image.url).join('\n');
     (car.specifications || []).forEach((spec) => addSpecRow(spec.name, spec.value));
   } else {
     $('#car-editor-title').textContent = 'Добавить автомобиль';
@@ -588,8 +794,7 @@ function carFormBody() {
     }
   }
   if (specifications.length > 15) throw new Error('Можно добавить не более 15 дополнительных характеристик.');
-  const images = String(data.get('images') || '').split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
-  if (images.length > 8) throw new Error('Можно добавить не более 8 фотографий.');
+  const images = carPhotos.filter(photo => photo.url).map(photo => photo.url);
   return {
     brand_id: Number(data.get('brand_id')),
     body_type_id: Number(data.get('body_type_id')),
@@ -629,6 +834,7 @@ async function submitCar(event) {
   message.textContent = '';
   try {
     const body = carFormBody();
+    body.images = await uploadCarPhotos();
     await callApi(id ? `/cars/${id}` : '/cars', { method: id ? 'PUT' : 'POST', body });
     $('#car-editor-dialog').close();
     showToast(id ? 'Карточка автомобиля обновлена' : 'Автомобиль добавлен в каталог');
@@ -699,11 +905,14 @@ $('#filters-reset').addEventListener('click', () => {
   $('#filters').reset();
   loadCars();
 });
-$('#auth-open').addEventListener('click', () => {
-  setAuthMode('login');
+function openAuth(mode = 'login') {
   $('#auth-form').reset();
+  setAuthMode(mode);
   $('#auth-dialog').showModal();
-});
+}
+$('#auth-open').addEventListener('click', () => openAuth());
+$('#cabinet-signin').addEventListener('click', () => openAuth());
+$('#cabinet-register').addEventListener('click', () => openAuth('register'));
 $$('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
 $('#auth-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -718,6 +927,16 @@ $('#auth-form').addEventListener('submit', async (event) => {
     setSignedIn(data.user, data.token);
     $('#auth-dialog').close();
     form.reset();
+    if (pendingRequest) {
+      const { type, car } = pendingRequest;
+      pendingRequest = null;
+      openRequest(type, car);
+      return;
+    }
+    if (page !== 'cabinet') {
+      location.assign('/cabinet');
+      return;
+    }
     showToast(`Здравствуйте, ${data.user.full_name}!`);
   } catch (error) {
     setMessage('#auth-message', error.message);
@@ -727,11 +946,69 @@ $('#auth-form').addEventListener('submit', async (event) => {
 });
 
 $('#logout').addEventListener('click', () => {
+  pendingRequest = null;
   clearSession();
   showToast('Вы вышли из личного кабинета');
 });
-$('#dashboard-open').addEventListener('click', () => openDashboard());
+$('#auth-dialog').addEventListener('close', () => {
+  if (!state.user) pendingRequest = null;
+});
+$('#avatar-file').addEventListener('change', async event => {
+  const file = event.currentTarget.files[0];
+  event.currentTarget.value = '';
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    setMessage('#profile-message', 'Выберите JPEG, PNG или WebP размером до 5 МБ.');
+    return;
+  }
+  const data = new FormData();
+  data.append('avatar', file);
+  setMessage('#profile-message', 'Загружаем фото…');
+  try {
+    const response = await fetch('/api/auth/me/avatar', {
+      method: 'POST', headers: { Authorization: `Bearer ${state.token}` }, body: data,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Не удалось загрузить фото');
+    state.user = result.user;
+    refreshAvatars();
+    setMessage('#profile-message', 'Фото обновлено', true);
+  } catch (error) {
+    setMessage('#profile-message', error.message);
+  }
+});
+$('#avatar-remove').addEventListener('click', async () => {
+  try {
+    const result = await callApi('/auth/me/avatar', { method: 'DELETE' });
+    state.user = result.user;
+    refreshAvatars();
+    setMessage('#profile-message', 'Фото удалено', true);
+  } catch (error) {
+    setMessage('#profile-message', error.message);
+  }
+});
+$('#support-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = $('#support-message').value.trim();
+  if (!message) return;
+  const button = $('button[type="submit"]', form);
+  button.disabled = true;
+  setMessage('#support-status');
+  try {
+    await callApi('/requests/support', { method: 'POST', body: { message } });
+    form.reset();
+    await loadSupport();
+    showToast('Сообщение отправлено в поддержку');
+  } catch (error) {
+    setMessage('#support-status', error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 $('#request-status-filter').addEventListener('change', loadRequests);
+$('#request-type-filter').addEventListener('change', loadRequests);
+$('#queue-refresh').addEventListener('click', loadRequests);
 $('#profile-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = $('button[type="submit"]', event.currentTarget);
@@ -752,6 +1029,24 @@ $('#profile-form').addEventListener('submit', async (event) => {
 });
 $('#car-create').addEventListener('click', () => openCarEditor());
 $('#car-form').addEventListener('submit', submitCar);
+$('#car-photos').addEventListener('change', async event => {
+  const files = [...event.currentTarget.files];
+  event.currentTarget.value = '';
+  const message = $('#car-form-message');
+  message.textContent = '';
+  if (carPhotos.length + files.length > 8 || files.some(file => file.size > 10 * 1024 * 1024
+    || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+    message.textContent = 'Выберите до 8 фотографий JPEG, PNG или WebP размером до 10 МБ каждая.';
+    return;
+  }
+  try {
+    const photos = await Promise.all(files.map(readPhoto));
+    carPhotos.push(...photos);
+    renderCarPhotos();
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});
 $('#add-spec').addEventListener('click', () => addSpecRow());
 $('#user-lookup').addEventListener('submit', findUser);
 $$('[data-consultation]').forEach((button) => button.addEventListener('click', () => openRequest()));
@@ -771,12 +1066,14 @@ $('#request-form').addEventListener('submit', async (event) => {
   button.disabled = true;
   setMessage('#request-message-status');
   try {
-    await callApi('/requests', { method: 'POST', body });
+    const created = await callApi('/requests', { method: 'POST', body });
     $('#request-dialog').close();
     form.reset();
     state.carForRequest = null;
     showToast('Запрос отправлен. Специалист свяжется с вами.');
-    if (state.user) loadMyRequests();
+    if (body.type === 'purchase') {
+      location.assign(`/cabinet?tab=my-requests&request=${created.id}`);
+    } else if (state.user) loadMyRequests();
   } catch (error) {
     setMessage('#request-message-status', error.message);
   } finally {
@@ -799,6 +1096,11 @@ $$('.site-nav a').forEach((link) => link.addEventListener('click', () => {
 }));
 
 async function boot() {
+  try {
+    const response = await fetch('/img/cars/credits.json');
+    if (response.ok) photoCredits = await response.json();
+  } catch {
+  }
   if (state.token) {
     try {
       setSignedIn(await callApi('/auth/me'));
