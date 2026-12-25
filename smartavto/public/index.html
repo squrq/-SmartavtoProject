@@ -31,30 +31,33 @@
   <main>
     <section class="hero" id="home" data-view="home">
       <div class="hero__content">
-        <p class="eyebrow"><span class="eyebrow__line"></span> АВТОСАЛОН SMARTAVTO</p>
-        <h1>Автомобили в <em>SmartAvto</em></h1>
-        <p class="hero__copy">Сравните модели, цены и характеристики. Если нужна помощь с выбором, напишите нашей команде.</p>
+        <p class="eyebrow">АВТОСАЛОН SMARTAVTO</p>
+        <h1>Выберите автомобиль, который подходит вам</h1>
+        <p class="hero__copy">Сравните цены и характеристики, а если появится вопрос — продолжите разговор с менеджером прямо в кабинете.</p>
         <div class="hero__actions">
-          <a class="button button--accent" href="/catalog">Смотреть автомобили <span aria-hidden="true">↗</span></a>
-          <button class="button button--outline" type="button" data-consultation>Получить консультацию</button>
+          <a class="button button--accent" href="/catalog">Открыть каталог</a>
+          <button class="button button--outline" type="button" data-consultation>Задать вопрос</button>
         </div>
       </div>
-      <div class="hero__visual" aria-label="Автомобиль на дороге">
-        <div class="hero__halo"></div>
-        <img class="hero__image" src="/img/showroom-hero.jpg" alt="Автомобиль на дороге">
+      <div class="hero__visual" aria-label="Автомобиль Toyota Camry">
+        <img class="hero__image" src="/img/cars/vehicle-01.webp" alt="Toyota Camry, вид спереди" fetchpriority="high">
+        <div class="hero__photo-credit" id="hero-photo-credit"></div>
       </div>
     </section>
 
-    <section class="benefits-section" id="about" data-view="home"><div class="benefits-heading"><p class="eyebrow">SMARTAVTO</p><h2>Почему стоит выбрать нас</h2></div><div class="benefits">
-      <div class="benefit"><span class="benefit__number">01</span><div><strong>Выбор моделей</strong><p>Новые автомобили и машины с пробегом</p></div></div>
-      <div class="benefit"><span class="benefit__number">02</span><div><strong>Подробные характеристики</strong><p>Цены, комплектации и пробег в карточках</p></div></div>
-      <div class="benefit"><span class="benefit__number">03</span><div><strong>Поддержка в кабинете</strong><p>Задайте вопрос и получите ответ команды</p></div></div>
-      <div class="benefit__counter"><strong id="car-count">—</strong><span>автомобилей<br>в каталоге</span></div>
-    </div></section>
+    <section class="benefits-section" id="about" data-view="home">
+      <div class="benefits-heading"><p class="eyebrow">SMARTAVTO</p><h2>Всё для выбора — на одной странице</h2></div>
+      <div class="benefits">
+        <div class="benefit"><strong>Сравните модели</strong><p>Фильтры по марке, кузову и цене помогают сузить выбор.</p></div>
+        <div class="benefit"><strong>Посмотрите детали</strong><p>Фото, комплектация, пробег и характеристики собраны в карточке.</p></div>
+        <div class="benefit"><strong>Обсудите с человеком</strong><p>Заявка и переписка с менеджером доступны в личном кабинете.</p></div>
+        <div class="benefit__counter"><strong id="car-count">—</strong><span>автомобилей<br>в каталоге</span></div>
+      </div>
+    </section>
 
     <section class="catalog-section" id="catalog" data-view="catalog">
       <div class="section-heading">
-        <div><h2>Каталог автомобилей</h2><p class="catalog-note">Учебный каталог. Цены и характеристики приведены для примера, фотографии показывают модели.</p></div>
+        <div><h2>Каталог автомобилей</h2><p class="catalog-note">Цены и характеристики в каталоге приведены для демонстрации проекта.</p></div>
       </div>
       <form class="filters" id="filters">
         <label class="filter-search"><span aria-hidden="true">⌕</span><input id="search" name="q" type="search" placeholder="Марка или модель" maxlength="60"></label>
@@ -70,9 +73,8 @@
     </section>
 
     <section class="consult-banner" id="contact" data-view="home catalog">
-      <div class="consult-banner__mark" aria-hidden="true">S</div>
-      <div><p class="eyebrow eyebrow--light"><span class="eyebrow__line"></span> МЫ РЯДОМ, КОГДА ВЫБИРАЕТЕ</p><h2>Есть вопросы?<br>Давайте обсудим.</h2><p>Оставьте номер, и специалист SmartAvto поможет с выбором автомобиля.</p></div>
-      <button class="button button--light" type="button" data-consultation>Запросить консультацию <span aria-hidden="true">↗</span></button>
+      <div><p class="eyebrow eyebrow--light">НУЖНА ПОМОЩЬ С ВЫБОРОМ?</p><h2>Напишите менеджеру</h2><p>Расскажите, какой автомобиль рассматриваете. Ответ появится в кабинете.</p></div>
+      <button class="button button--light" type="button" data-consultation>Начать разговор</button>
     </section>
     <section class="cabinet-guest" id="cabinet-guest" data-view="cabinet">
       <h1>Личный кабинет</h1>
@@ -112,14 +114,23 @@
       <div class="request-list" id="my-request-list"></div>
     </section>
     <section class="dashboard-panel hidden" id="support-panel" aria-label="Поддержка">
-      <div class="panel-heading"><div><h3>Поддержка</h3><p>Напишите команде SmartAvto. Ответ появится в этой переписке.</p></div></div>
-      <form class="support-form" id="support-form">
-        <label for="support-message">Ваш вопрос</label>
-        <textarea id="support-message" required maxlength="2000" rows="4"></textarea>
-        <p class="form-message" id="support-status" role="status"></p>
-        <button class="button button--accent" type="submit">Отправить в поддержку</button>
-      </form>
-      <div class="request-list" id="support-list"></div>
+      <div class="panel-heading"><div><h3>Поддержка</h3><p>Ответы команды появятся здесь. Можно закрыть вкладку и вернуться позже.</p></div></div>
+      <div class="support-chat">
+        <div class="support-chat__header">
+          <div class="support-chat__identity">
+            <span class="support-chat__avatar" aria-hidden="true">S</span>
+            <div><strong id="support-operator">Команда SmartAvto</strong><span id="support-chat-status">Ответ появится в этой переписке</span></div>
+          </div>
+          <button class="support-notification" id="support-notifications" type="button" aria-pressed="false">Включить уведомления</button>
+        </div>
+        <div class="request-thread support-chat__messages" id="support-list" aria-live="polite" aria-label="Переписка с поддержкой"></div>
+        <form class="support-form" id="support-form">
+          <label class="sr-only" for="support-message">Сообщение команде поддержки</label>
+          <textarea id="support-message" required maxlength="2000" rows="1" placeholder="Напишите сообщение…"></textarea>
+          <p class="form-message" id="support-status" role="status"></p>
+          <button class="button button--accent" type="submit">Отправить</button>
+        </form>
+      </div>
     </section>
     <section class="dashboard-panel" id="requests-panel" aria-label="Обращения">
       <div class="panel-heading"><div><h3>Очередь обращений</h3><p>Свяжитесь с клиентом, ответьте в переписке и обновите статус</p></div><label class="compact-select"><span class="sr-only">Фильтр по статусу</span><select id="request-status-filter"><option value="">Все статусы</option><option value="new">Новые</option><option value="in_progress">В работе</option><option value="done">Завершены</option><option value="rejected">Отклонены</option></select></label></div>
@@ -133,6 +144,7 @@
           <option value="support">Поддержка</option>
         </select>
         <button class="button button--quiet" id="queue-refresh" type="button">Обновить</button>
+        <button class="support-notification" id="staff-notifications" type="button" aria-pressed="false" hidden>Включить уведомления</button>
       </div>
       <div class="request-list" id="request-list"></div>
     </section>

@@ -13,7 +13,9 @@ const findAll = async (status, userId = null) => {
   if (userId !== null) { params.push(userId); conditions.push(`r.user_id = $${params.length}`); }
   return (await db.query(
     `SELECT r.*, b.name || ' ' || c.model AS car,
-            assigned.full_name AS manager_name
+            assigned.full_name AS manager_name,
+            (SELECT image.url FROM car_images image WHERE image.car_id = r.car_id
+             ORDER BY image.is_main DESC, image.id LIMIT 1) AS car_image
      FROM requests r
      LEFT JOIN cars c ON c.id = r.car_id
      LEFT JOIN brands b ON b.id = c.brand_id
