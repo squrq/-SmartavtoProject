@@ -420,9 +420,9 @@ function openRequest(type = 'consultation', car = null) {
   }
   state.carForRequest = car;
   const isPurchase = type === 'purchase';
-  $('#request-title').textContent = isPurchase ? 'Заявка на покупку' : 'Записаться на консультацию';
+  $('#request-title').textContent = isPurchase ? 'Заявка на покупку' : car ? 'Вопрос об автомобиле' : 'Записаться на консультацию';
   $('#request-context').textContent = car
-    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. Менеджер ответит в кабинете, уточнит условия и согласует просмотр. Оплата на сайте не производится.`
+    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. ${isPurchase ? 'Заявка появится в переписке с менеджером; оплата на сайте не производится.' : 'Выбранный автомобиль будет приложен к переписке с менеджером.'}`
     : 'Оставьте контакты — специалист перезвонит и ответит на ваши вопросы.';
   $('#request-name').value = state.user?.full_name || '';
   $('#request-phone').value = state.user?.phone || '';
