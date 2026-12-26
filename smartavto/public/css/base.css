@@ -703,6 +703,92 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .support-form .form-message { grid-column: 1; grid-row: auto; }
 }
 
+/* Full-width photographic landing hero, matching the supplied direction. */
+.hero {
+  display: block;
+  min-height: clamp(560px, calc(100svh - 76px), 720px);
+  background: var(--night);
+}
+.hero__visual {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 0 42%;
+  width: auto;
+  height: auto;
+  min-height: 100%;
+  opacity: 1;
+  background: #49353e;
+}
+.hero__visual::after {
+  background:
+    linear-gradient(90deg, rgb(35 19 26 / 94%) 0%, rgb(35 19 26 / 84%) 25%, rgb(35 19 26 / 55%) 43%, rgb(35 19 26 / 14%) 70%, rgb(35 19 26 / 8%) 100%),
+    linear-gradient(0deg, rgb(35 19 26 / 20%), transparent 42%);
+}
+.hero__image { object-position: center 55%; }
+.hero__content {
+  position: relative;
+  z-index: 2;
+  width: min(1184px, calc(100% - 48px));
+  min-height: clamp(560px, calc(100svh - 76px), 720px);
+  margin: 0 auto;
+  padding: 58px 28px 68px;
+}
+.hero .eyebrow { margin-bottom: 22px; color: #e7a1b3; font-size: 10px; letter-spacing: 1.4px; }
+.hero h1 {
+  max-width: 460px;
+  font-size: clamp(54px, 5.25vw, 74px);
+  line-height: 1.02;
+  letter-spacing: -3.4px;
+}
+.hero__copy {
+  max-width: 455px;
+  margin: 24px 0 25px;
+  color: #eee4e7;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.hero__actions { gap: 12px; }
+.hero__actions .button { min-height: 47px; padding-inline: 18px; border-radius: 6px; font-size: 13px; }
+.hero__actions .button--accent { background: var(--accent); }
+.hero__actions .button--outline { background: rgb(35 19 26 / 28%); border-color: rgb(255 255 255 / 55%); }
+.hero__actions .button--outline:hover { background: #fff; color: var(--night); }
+.hero__photo-credit { position: absolute; z-index: 2; right: 20px; bottom: 12px; }
+.hero__photo-credit .photo-credit { margin: 0; padding: 5px 8px; border-radius: 5px; background: rgb(35 19 26 / 65%); color: #fff; font-size: 10px; }
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: none; }
+  .hero__content { padding-left: 28px; }
+  .hero__visual { left: 45%; }
+}
+@media (max-width: 780px) {
+  .hero { display: block; min-height: 590px; }
+  .hero__content { width: calc(100% - 40px); min-height: 590px; padding: 52px 8px 72px; }
+  .hero__visual { position: absolute; inset: 0; width: 100%; height: auto; min-height: 100%; opacity: 1; }
+  .hero__visual::after {
+    background:
+      linear-gradient(90deg, rgb(35 19 26 / 91%), rgb(35 19 26 / 76%) 55%, rgb(35 19 26 / 38%)),
+      linear-gradient(0deg, rgb(35 19 26 / 24%), transparent 45%);
+  }
+  .hero__image { object-position: 61% center; }
+  .hero h1 { max-width: 500px; font-size: clamp(50px, 8.5vw, 66px); }
+  .hero__copy { max-width: 430px; font-size: 14px; }
+  .hero__actions { flex-direction: row; width: auto; max-width: none; }
+  .hero__actions .button { flex: 0 0 auto; justify-content: center; }
+}
+@media (max-width: 520px) {
+  .site-header { height: 64px; }
+  .hero { min-height: 610px; }
+  .hero__content { width: calc(100% - 36px); min-height: 610px; padding: 48px 4px 68px; }
+  .hero .eyebrow { margin-bottom: 19px; font-size: 9px; }
+  .hero h1 { max-width: 390px; font-size: clamp(46px, 12vw, 58px); line-height: 1.02; letter-spacing: -2.4px; }
+  .hero__copy { max-width: 360px; margin: 18px 0 21px; font-size: 13px; line-height: 1.62; }
+  .hero__actions { flex-wrap: wrap; gap: 9px; }
+  .hero__actions .button { min-height: 44px; padding-inline: 13px; font-size: 11px; }
+  .hero__image { object-position: 58% center; }
+  .hero__visual::after { background: linear-gradient(90deg, rgb(35 19 26 / 84%), rgb(35 19 26 / 56%) 72%, rgb(35 19 26 / 38%)); }
+  .hero__photo-credit { right: 12px; bottom: 10px; }
+}
+
 /* Keep the compact messenger and vehicle actions aligned in every view. */
 .support-chat {
   max-width: 850px;
