@@ -712,7 +712,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hero__visual {
   position: absolute;
   z-index: 0;
-  inset: 0 0 0 42%;
+  inset: 0;
   width: auto;
   height: auto;
   min-height: 100%;
@@ -721,7 +721,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .hero__visual::after {
   background:
-    linear-gradient(90deg, rgb(35 19 26 / 94%) 0%, rgb(35 19 26 / 84%) 25%, rgb(35 19 26 / 55%) 43%, rgb(35 19 26 / 14%) 70%, rgb(35 19 26 / 8%) 100%),
+    linear-gradient(90deg, rgb(35 19 26 / 72%) 0%, rgb(35 19 26 / 62%) 24%, rgb(35 19 26 / 40%) 42%, rgb(35 19 26 / 12%) 64%, transparent 78%),
     linear-gradient(0deg, rgb(35 19 26 / 20%), transparent 42%);
 }
 .hero__image { object-position: center 55%; }
@@ -732,6 +732,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-height: clamp(560px, calc(100svh - 76px), 720px);
   margin: 0 auto;
   padding: 58px 28px 68px;
+  background: transparent;
 }
 .hero .eyebrow { margin-bottom: 22px; color: #e7a1b3; font-size: 10px; letter-spacing: 1.4px; }
 .hero h1 {
@@ -758,7 +759,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 1100px) {
   .hero { grid-template-columns: none; }
   .hero__content { padding-left: 28px; }
-  .hero__visual { left: 45%; }
 }
 @media (max-width: 780px) {
   .hero { display: block; min-height: 590px; }
@@ -766,7 +766,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .hero__visual { position: absolute; inset: 0; width: 100%; height: auto; min-height: 100%; opacity: 1; }
   .hero__visual::after {
     background:
-      linear-gradient(90deg, rgb(35 19 26 / 91%), rgb(35 19 26 / 76%) 55%, rgb(35 19 26 / 38%)),
+      linear-gradient(90deg, rgb(35 19 26 / 80%) 0%, rgb(35 19 26 / 63%) 40%, rgb(35 19 26 / 35%) 75%, rgb(35 19 26 / 24%) 100%),
       linear-gradient(0deg, rgb(35 19 26 / 24%), transparent 45%);
   }
   .hero__image { object-position: 61% center; }
@@ -785,7 +785,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .hero__actions { flex-wrap: wrap; gap: 9px; }
   .hero__actions .button { min-height: 44px; padding-inline: 13px; font-size: 11px; }
   .hero__image { object-position: 58% center; }
-  .hero__visual::after { background: linear-gradient(90deg, rgb(35 19 26 / 84%), rgb(35 19 26 / 56%) 72%, rgb(35 19 26 / 38%)); }
+  .hero__visual::after { background: linear-gradient(90deg, rgb(35 19 26 / 80%) 0%, rgb(35 19 26 / 62%) 42%, rgb(35 19 26 / 34%) 76%, rgb(35 19 26 / 22%) 100%); }
   .hero__photo-credit { right: 12px; bottom: 10px; }
 }
 

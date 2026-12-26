@@ -1,4 +1,11 @@
 {
+  "/img/hero-r8-4k.jpg": {
+    "creator": "Evgeny Tchebotarev",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "source": "https://unsplash.com/photos/aiwuLjLPFnU",
+    "changes": "Обрезано до 3840 × 2160"
+  },
   "/img/cars/vehicle-01.webp": {
     "creator": "Nissangeniss",
     "license": "CC BY-SA 4.0",
