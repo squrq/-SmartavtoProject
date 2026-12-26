@@ -48,7 +48,6 @@ function setTheme(theme, persist = false) {
   if (!button) return;
   const nextLabel = selected === 'dark' ? 'Светлая тема' : 'Тёмная тема';
   $('.theme-toggle__icon', button).textContent = selected === 'dark' ? '☼' : '☾';
-  $('.theme-toggle__label', button).textContent = nextLabel;
   button.setAttribute('aria-label', `Включить ${nextLabel.toLowerCase()}`);
   button.title = `Включить ${nextLabel.toLowerCase()}`;
   button.setAttribute('aria-pressed', String(selected === 'light'));
@@ -1500,9 +1499,9 @@ $('#car-photos').addEventListener('change', async event => {
   event.currentTarget.value = '';
   const message = $('#car-form-message');
   message.textContent = '';
-  if (carPhotos.length + files.length > 8 || files.some(file => file.size > 10 * 1024 * 1024
+  if (carPhotos.length + files.length > 8 || files.some(file => file.size > 5 * 1024 * 1024
     || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
-    message.textContent = 'Выберите до 8 фотографий JPEG, PNG или WebP размером до 10 МБ каждая.';
+    message.textContent = 'Выберите до 8 фотографий JPEG, PNG или WebP размером до 5 МБ каждая.';
     return;
   }
   try {
