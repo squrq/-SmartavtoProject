@@ -880,7 +880,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 body { background: var(--paper); color: var(--ink); }
 .site-header { background: var(--night); border-bottom-color: var(--line); }
-.theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding-inline: 11px; border-color: rgb(255 255 255 / 30%); color: #fff !important; font-size: 12px; }
+.theme-toggle { display: inline-flex; width: 38px; height: 36px; align-items: center; justify-content: center; flex: 0 0 38px; padding: 0; border-color: rgb(255 255 255 / 30%); color: #fff !important; font-size: 12px; }
 .theme-toggle:hover { border-color: #e8a6b5; color: #fff !important; }
 .theme-toggle__icon { font-size: 16px; line-height: 1; }
 .filters, .user-result-row, .user-detail, .empty-state { background: var(--wash); border-color: var(--line); }
@@ -914,8 +914,3 @@ body { background: var(--paper); color: var(--ink); }
 .button--danger:hover { background: rgb(141 57 55 / 20%); }
 .spec-row button { color: #e39b94; }
 .site-nav a[aria-current="page"]::after { background: #e8a6b5; }
-
-@media (max-width: 780px) {
-  .theme-toggle { width: 38px; padding-inline: 0; }
-  .theme-toggle__label { display: none; }
-}

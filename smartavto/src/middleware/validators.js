@@ -107,8 +107,9 @@ exports.car = [
   body('images').optional().isArray({ max: 8 }).withMessage('Можно добавить не более 8 фотографий')
     .bail().custom((images) => images.every((url) => typeof url === 'string'
       && url.length <= 1000
-      && (url.startsWith('/img/') || /^https:\/\//i.test(url))))
-    .withMessage('Фотографии должны быть HTTPS-ссылками или путями /img/'),
+      && (url.startsWith('/img/') || /^\/api\/car-photos\/[1-9]\d*$/.test(url)
+        || /^https:\/\//i.test(url))))
+    .withMessage('Фотографии должны быть HTTPS-ссылками, путями /img/ или загруженными в каталог'),
   body('images').optional().customSanitizer((images) => images.map((url) => url.trim())),
   body('specifications').optional().isArray({ max: 15 }).withMessage('Можно добавить не более 15 характеристик')
     .bail().customSanitizer((items) => items.map((item) => ({
