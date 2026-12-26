@@ -622,6 +622,32 @@ test('inverted price ranges return a validation error', async () => {
   assert.equal(data.code, 'VALIDATION_ERROR');
 });
 
+test('catalog accepts and sanitizes the expanded filters and sort options', async () => {
+  const originalFindAll = Car.findAll;
+  let received;
+  Car.findAll = async (filters) => { received = filters; return []; };
+  try {
+    const response = await fetch(`${baseUrl}/api/cars?fuel=electric&transmission=automatic&condition=used&drive_type=awd&minYear=2019&maxYear=2025&minMileage=10000&maxMileage=80000&sort=horsepower_desc`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(received, {
+      fuel: 'electric', transmission: 'automatic', condition: 'used', drive_type: 'awd',
+      minYear: 2019, maxYear: 2025, minMileage: 10000, maxMileage: 80000,
+      sort: 'horsepower_desc',
+    });
+  } finally {
+    Car.findAll = originalFindAll;
+  }
+});
+
+test('inverted year and mileage ranges return validation errors', async () => {
+  for (const params of ['minYear=2025&maxYear=2020', 'minMileage=80000&maxMileage=10000']) {
+    const response = await fetch(`${baseUrl}/api/cars?${params}`);
+    const data = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(data.code, 'VALIDATION_ERROR');
+  }
+});
+
 test('a zero maximum price remains an active catalog filter', async () => {
   const originalQuery = db.query;
   let queryText;
@@ -641,4 +667,30 @@ test('a zero maximum price remains an active catalog filter', async () => {
   assert.match(queryText, /c\.price >= \$1/);
   assert.match(queryText, /c\.price <= \$2/);
   assert.deepEqual(queryParams, [0, 0]);
+});
+
+test('catalog model applies the new filters with parameterized SQL and selected sorting', async () => {
+  const originalQuery = db.query;
+  let queryText;
+  let queryParams;
+  db.query = async (text, params) => {
+    queryText = text;
+    queryParams = params;
+    return { rows: [] };
+  };
+
+  try {
+    await Car.findAll({
+      fuel: 'electric', transmission: 'automatic', condition: 'used', drive_type: 'awd',
+      minYear: 2019, maxYear: 2025, minMileage: 10000, maxMileage: 80000,
+      sort: 'horsepower_desc',
+    });
+  } finally {
+    db.query = originalQuery;
+  }
+
+  for (const column of ['c.fuel', 'c.transmission', 'c.vehicle_condition', 'c.drive_type',
+    'c.year >=', 'c.year <=', 'c.mileage >=', 'c.mileage <=']) assert.ok(queryText.includes(column));
+  assert.match(queryText, /ORDER BY c\.horsepower DESC NULLS LAST, c\.price ASC/);
+  assert.deepEqual(queryParams, ['electric', 'automatic', 'used', 'awd', 2019, 2025, 10000, 80000]);
 });

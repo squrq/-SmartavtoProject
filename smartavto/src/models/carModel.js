@@ -14,10 +14,15 @@ const BASE = `
   JOIN body_types bt ON bt.id = c.body_type_id`;
 
 const SORTS = {
-  price_asc: 'c.price ASC',
-  price_desc: 'c.price DESC',
-  year_desc: 'c.year DESC',
-  newest: 'c.created_at DESC',
+  price_asc: 'c.price ASC, c.created_at DESC',
+  price_desc: 'c.price DESC, c.created_at DESC',
+  year_asc: 'c.year ASC, c.price ASC',
+  year_desc: 'c.year DESC, c.price ASC',
+  mileage_asc: 'c.mileage ASC, c.price ASC',
+  mileage_desc: 'c.mileage DESC, c.price ASC',
+  horsepower_asc: 'c.horsepower ASC NULLS LAST, c.price ASC',
+  horsepower_desc: 'c.horsepower DESC NULLS LAST, c.price ASC',
+  newest: 'c.created_at DESC, c.id DESC',
 };
 
 function values(d) {
@@ -59,15 +64,24 @@ async function inTransaction(work) {
   }
 }
 
-async function findAll({ brand, body, minPrice, maxPrice, q, sort }) {
+async function findAll({ brand, body, fuel, transmission, condition, drive_type,
+  minPrice, maxPrice, minYear, maxYear, minMileage, maxMileage, q, sort }) {
   const where = [];
   const params = [];
   const add = (sql, value) => { params.push(value); where.push(sql.replace('?', `$${params.length}`)); };
 
   if (brand !== undefined) add('c.brand_id = ?', brand);
   if (body !== undefined) add('c.body_type_id = ?', body);
+  if (fuel) add('c.fuel = ?', fuel);
+  if (transmission) add('c.transmission = ?', transmission);
+  if (condition) add('c.vehicle_condition = ?', condition);
+  if (drive_type) add('c.drive_type = ?', drive_type);
   if (minPrice !== undefined) add('c.price >= ?', minPrice);
   if (maxPrice !== undefined) add('c.price <= ?', maxPrice);
+  if (minYear !== undefined) add('c.year >= ?', minYear);
+  if (maxYear !== undefined) add('c.year <= ?', maxYear);
+  if (minMileage !== undefined) add('c.mileage >= ?', minMileage);
+  if (maxMileage !== undefined) add('c.mileage <= ?', maxMileage);
   if (q) add("(b.name || ' ' || c.model) ILIKE ?", `%${q}%`);
 
   const sql = `${BASE} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
