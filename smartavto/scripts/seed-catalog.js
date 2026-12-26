@@ -2,17 +2,20 @@ require('dotenv').config();
 const { pool } = require('../src/config/db');
 const catalog = require('../db/catalog.json');
 
+const seedName = 'catalog-50-v2';
+
 async function seedCatalog() {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock($1)', [247393]);
     const { rowCount } = await client.query(
-      'SELECT 1 FROM catalog_seed_runs WHERE name = $1', ['catalog-50-v1']);
+      'SELECT 1 FROM catalog_seed_runs WHERE name = $1', [seedName]);
     if (rowCount) {
       await client.query('COMMIT');
       return;
     }
+
     for (const car of catalog) {
       await client.query('INSERT INTO brands (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [car.brand]);
       await client.query('INSERT INTO body_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [car.body]);
@@ -21,24 +24,64 @@ async function seedCatalog() {
       const { rows: [existing] } = await client.query(
         'SELECT id FROM cars WHERE brand_id = $1 AND model = $2 ORDER BY id LIMIT 1', [brand.id, car.model]);
       let id = existing?.id;
-      if (!id) {
+
+      const values = [
+        brand.id, body.id, car.model, car.year, car.price, car.engine,
+        car.horsepower, car.fuel, car.transmission, car.mileage, car.color,
+        car.description, car.trim, car.condition, car.drive_type, car.doors,
+        car.seats, car.torque_nm, car.fuel_consumption, car.range_km,
+        car.acceleration_seconds, car.top_speed_kmh, car.warranty_months,
+      ];
+
+      if (id) {
+        // Existing administrator edits win; new catalog fields fill in the blanks.
+        await client.query(
+          `UPDATE cars SET
+             engine_volume = COALESCE(engine_volume, $6),
+             horsepower = COALESCE(horsepower, $7),
+             color = COALESCE(color, $11),
+             description = COALESCE(description, $12),
+             trim = COALESCE(trim, $13),
+             drive_type = COALESCE(drive_type, $15),
+             doors = COALESCE(doors, $16),
+             seats = COALESCE(seats, $17),
+             torque_nm = COALESCE(torque_nm, $18),
+             fuel_consumption = COALESCE(fuel_consumption, $19),
+             range_km = COALESCE(range_km, $20),
+             acceleration_seconds = COALESCE(acceleration_seconds, $21),
+             top_speed_kmh = COALESCE(top_speed_kmh, $22),
+             warranty_months = COALESCE(warranty_months, $23)
+           WHERE id = $24`, [...values.slice(0, 23), id]);
+      } else {
         const { rows: [created] } = await client.query(
-          `INSERT INTO cars (brand_id, body_type_id, model, year, price, engine_volume, horsepower,
-            fuel, transmission, mileage, description, vehicle_condition)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'automatic',$9,$10,$11) RETURNING id`,
-          [brand.id, body.id, car.model, car.year, car.price, car.engine, car.horsepower,
-            car.fuel, car.mileage, car.description, car.condition]);
+          `INSERT INTO cars (
+             brand_id, body_type_id, model, year, price, engine_volume, horsepower,
+             fuel, transmission, mileage, color, description, trim, vehicle_condition,
+             drive_type, doors, seats, torque_nm, fuel_consumption, range_km,
+             acceleration_seconds, top_speed_kmh, warranty_months
+           ) VALUES (${values.map((_, index) => `$${index + 1}`).join(', ')}) RETURNING id`, values);
         id = created.id;
       }
+
       await client.query(
-        "UPDATE car_images SET url = $1 WHERE car_id = $2 AND url LIKE '/img/cars/%.svg'", [car.photo, id]);
+        `UPDATE car_images SET url = $1
+         WHERE id = (SELECT id FROM car_images WHERE car_id = $2 ORDER BY is_main DESC, id LIMIT 1)
+           AND url LIKE '/img/cars/%.svg'`, [car.photo, id]);
       await client.query(
-        'INSERT INTO car_images (car_id, url, is_main) SELECT $1, $2, TRUE WHERE NOT EXISTS (SELECT 1 FROM car_images WHERE car_id = $1)',
-        [id, car.photo]);
+        `INSERT INTO car_images (car_id, url, is_main)
+         SELECT $1, $2, TRUE
+         WHERE NOT EXISTS (SELECT 1 FROM car_images WHERE car_id = $1)`, [id, car.photo]);
+
+      for (const [sortOrder, specification] of (car.specifications || []).entries()) {
+        await client.query(
+          `INSERT INTO car_specifications (car_id, name, value, sort_order)
+           VALUES ($1, $2, $3, $4) ON CONFLICT (car_id, name) DO NOTHING`,
+          [id, specification.name, specification.value, sortOrder]);
+      }
     }
-    await client.query('INSERT INTO catalog_seed_runs (name) VALUES ($1)', ['catalog-50-v1']);
+    await client.query('INSERT INTO catalog_seed_runs (name) VALUES ($1)', [seedName]);
     await client.query('COMMIT');
-    console.log('Каталог из 50 моделей подготовлен');
+    console.log(`Каталог из ${catalog.length} моделей обновлён`);
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

@@ -11,7 +11,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Комфортный седан бизнес-класса с просторным салоном и современными системами безопасности.",
-    "photo": "/img/cars/vehicle-01.webp"
+    "photo": "/img/cars/vehicle-01.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Чёрный",
+    "trim": "2.5 л Comfort",
+    "torque_nm": 350,
+    "fuel_consumption": 6.8,
+    "range_km": null,
+    "acceleration_seconds": 7.5,
+    "top_speed_kmh": 211,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Toyota",
@@ -25,7 +38,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Полноразмерный внедорожник с дизельным двигателем и полным приводом для дальних поездок.",
-    "photo": "/img/cars/vehicle-02.webp"
+    "photo": "/img/cars/vehicle-02.webp",
+    "transmission": "automatic",
+    "drive_type": "4wd",
+    "doors": 5,
+    "seats": 7,
+    "color": "Синий",
+    "trim": "3.3 л Style",
+    "torque_nm": 760,
+    "fuel_consumption": 7.9,
+    "range_km": null,
+    "acceleration_seconds": 4.9,
+    "top_speed_kmh": 236,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "BMW",
@@ -39,7 +65,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Седан с задним приводом, спортивной настройкой шасси и комплектацией M Sport.",
-    "photo": "/img/cars/vehicle-03.webp"
+    "photo": "/img/cars/vehicle-03.webp",
+    "transmission": "automatic",
+    "drive_type": "rwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Графитовый",
+    "trim": "2 л Premium",
+    "torque_nm": 320,
+    "fuel_consumption": 5.5,
+    "range_km": null,
+    "acceleration_seconds": 8.2,
+    "top_speed_kmh": 207,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Hyundai",
@@ -53,7 +92,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Практичный семейный кроссовер с полным приводом, камерой заднего вида и просторным багажником.",
-    "photo": "/img/cars/vehicle-04.webp"
+    "photo": "/img/cars/vehicle-04.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Белый",
+    "trim": "2 л Urban",
+    "torque_nm": 270,
+    "fuel_consumption": 6.4,
+    "range_km": null,
+    "acceleration_seconds": 9.6,
+    "top_speed_kmh": 201,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Kia",
@@ -67,7 +119,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Компактный городской автомобиль с автоматической коробкой и доступным обслуживанием.",
-    "photo": "/img/cars/vehicle-05.webp"
+    "photo": "/img/cars/vehicle-05.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Красный",
+    "trim": "1.6 л Luxury",
+    "torque_nm": 220,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 12.2,
+    "top_speed_kmh": 193,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Tesla",
@@ -81,7 +146,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Электрический седан с полным приводом, быстрым разгоном и запасом хода до 533 км.",
-    "photo": "/img/cars/vehicle-06.webp"
+    "photo": "/img/cars/vehicle-06.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Серебристый",
+    "trim": "Long Range Executive",
+    "torque_nm": 590,
+    "fuel_consumption": null,
+    "range_km": 533,
+    "acceleration_seconds": 5.3,
+    "top_speed_kmh": 230,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Toyota",
@@ -95,7 +173,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Компактный седан для ежедневных поездок.",
-    "photo": "/img/cars/vehicle-07.webp"
+    "photo": "/img/cars/vehicle-07.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Серый",
+    "trim": "1.8 л Sport",
+    "torque_nm": 250,
+    "fuel_consumption": 5,
+    "range_km": null,
+    "acceleration_seconds": 10.7,
+    "top_speed_kmh": 197,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "BMW",
@@ -109,7 +200,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Просторный кроссовер с полным приводом.",
-    "photo": "/img/cars/vehicle-08.webp"
+    "photo": "/img/cars/vehicle-08.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Бежевый",
+    "trim": "3 л Comfort",
+    "torque_nm": 600,
+    "fuel_consumption": 9,
+    "range_km": null,
+    "acceleration_seconds": 4.4,
+    "top_speed_kmh": 243,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "BMW",
@@ -123,7 +227,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Электрический седан для динамичных поездок.",
-    "photo": "/img/cars/vehicle-09.webp"
+    "photo": "/img/cars/vehicle-09.webp",
+    "transmission": "automatic",
+    "drive_type": "rwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Чёрный",
+    "trim": "Electric Style",
+    "torque_nm": 710,
+    "fuel_consumption": null,
+    "range_km": 470,
+    "acceleration_seconds": 4.4,
+    "top_speed_kmh": 243,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Hyundai",
@@ -137,7 +254,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Современный седан с удобным салоном.",
-    "photo": "/img/cars/vehicle-10.webp"
+    "photo": "/img/cars/vehicle-10.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Синий",
+    "trim": "2 л Premium",
+    "torque_nm": 260,
+    "fuel_consumption": 5.5,
+    "range_km": null,
+    "acceleration_seconds": 10.1,
+    "top_speed_kmh": 199,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Hyundai",
@@ -151,7 +281,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Семейный кроссовер с просторным салоном.",
-    "photo": "/img/cars/vehicle-11.webp"
+    "photo": "/img/cars/vehicle-11.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 7,
+    "color": "Графитовый",
+    "trim": "2.5 л Urban",
+    "torque_nm": 340,
+    "fuel_consumption": 7.7,
+    "range_km": null,
+    "acceleration_seconds": 7.7,
+    "top_speed_kmh": 210,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Kia",
@@ -165,7 +308,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Универсальный кроссовер для поездок каждый день.",
-    "photo": "/img/cars/vehicle-12.webp"
+    "photo": "/img/cars/vehicle-12.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Белый",
+    "trim": "2 л Luxury",
+    "torque_nm": 260,
+    "fuel_consumption": 6.4,
+    "range_km": null,
+    "acceleration_seconds": 10,
+    "top_speed_kmh": 200,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Kia",
@@ -179,7 +335,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Комфортный седан с выразительным дизайном.",
-    "photo": "/img/cars/vehicle-13.webp"
+    "photo": "/img/cars/vehicle-13.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Красный",
+    "trim": "2 л Executive",
+    "torque_nm": 260,
+    "fuel_consumption": 5.5,
+    "range_km": null,
+    "acceleration_seconds": 10,
+    "top_speed_kmh": 200,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Tesla",
@@ -193,7 +362,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Электрический кроссовер с просторным багажником.",
-    "photo": "/img/cars/vehicle-14.webp"
+    "photo": "/img/cars/vehicle-14.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серебристый",
+    "trim": "Long Range Sport",
+    "torque_nm": 810,
+    "fuel_consumption": null,
+    "range_km": 505,
+    "acceleration_seconds": 3.9,
+    "top_speed_kmh": 253,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Toyota",
@@ -207,7 +389,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Практичный кроссовер для города и поездок.",
-    "photo": "/img/cars/vehicle-15.webp"
+    "photo": "/img/cars/vehicle-15.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серый",
+    "trim": "2.5 л Comfort",
+    "torque_nm": 350,
+    "fuel_consumption": 7.7,
+    "range_km": null,
+    "acceleration_seconds": 7.5,
+    "top_speed_kmh": 211,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Toyota",
@@ -221,7 +416,29 @@
     "mileage": 112000,
     "condition": "used",
     "description": "Гибридный лифтбек с просторным багажником и экономичным силовым агрегатом.",
-    "photo": "/img/cars/vehicle-16.webp"
+    "photo": "/img/cars/vehicle-16.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Бежевый",
+    "trim": "1.8 л Style",
+    "torque_nm": 210,
+    "fuel_consumption": 5,
+    "range_km": null,
+    "acceleration_seconds": 12.3,
+    "top_speed_kmh": 193,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 записи о ремонте ходовой части"
+      },
+      {
+        "name": "Комплект",
+        "value": "Зимние колёса в комплекте"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -235,7 +452,29 @@
     "mileage": 97000,
     "condition": "used",
     "description": "Рамный пикап с грузовой платформой и полным приводом.",
-    "photo": "/img/cars/vehicle-17.webp"
+    "photo": "/img/cars/vehicle-17.webp",
+    "transmission": "automatic",
+    "drive_type": "4wd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Чёрный",
+    "trim": "2.8 л Premium",
+    "torque_nm": 430,
+    "fuel_consumption": 6.8,
+    "range_km": null,
+    "acceleration_seconds": 8.5,
+    "top_speed_kmh": 206,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Оснащение",
+        "value": "Защитное покрытие кузова (демо-карточка)"
+      },
+      {
+        "name": "Ключи",
+        "value": "2 ключа"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -249,7 +488,25 @@
     "mileage": 148000,
     "condition": "used",
     "description": "Компактный хэтчбек для городских поездок.",
-    "photo": "/img/cars/vehicle-18.webp"
+    "photo": "/img/cars/vehicle-18.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Синий",
+    "trim": "1.3 л Urban",
+    "torque_nm": 170,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 15,
+    "top_speed_kmh": 188,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 обращения: тормозная система и плановое ТО"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -263,7 +520,25 @@
     "mileage": 207000,
     "condition": "used",
     "description": "Седан с просторным салоном и мягкой подвеской.",
-    "photo": "/img/cars/vehicle-19.webp"
+    "photo": "/img/cars/vehicle-19.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Графитовый",
+    "trim": "1.8 л Luxury",
+    "torque_nm": 230,
+    "fuel_consumption": 5,
+    "range_km": null,
+    "acceleration_seconds": 11.6,
+    "top_speed_kmh": 195,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Кузов (демо-отметка)",
+        "value": "Локальная окраска заднего крыла"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -272,12 +547,34 @@
     "price": 32500000,
     "body": "Купе",
     "fuel": "petrol",
-    "engine": 3.0,
+    "engine": 3,
     "horsepower": 340,
     "mileage": 36000,
     "condition": "used",
     "description": "Спортивное купе с задним приводом и рядным шестицилиндровым двигателем.",
-    "photo": "/img/cars/vehicle-20.webp"
+    "photo": "/img/cars/vehicle-20.webp",
+    "transmission": "automatic",
+    "drive_type": "rwd",
+    "doors": 2,
+    "seats": 2,
+    "color": "Белый",
+    "trim": "3 л Executive",
+    "torque_nm": 600,
+    "fuel_consumption": 8.1,
+    "range_km": null,
+    "acceleration_seconds": 4.4,
+    "top_speed_kmh": 243,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 обращения: тормозная система и регламентное обслуживание"
+      },
+      {
+        "name": "Ключи",
+        "value": "2 ключа"
+      }
+    ]
   },
   {
     "brand": "Honda",
@@ -291,7 +588,25 @@
     "mileage": 192000,
     "condition": "used",
     "description": "Городской седан с компактным кузовом и удобным салоном.",
-    "photo": "/img/cars/vehicle-21.webp"
+    "photo": "/img/cars/vehicle-21.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Красный",
+    "trim": "1.8 л Sport",
+    "torque_nm": 250,
+    "fuel_consumption": 5,
+    "range_km": null,
+    "acceleration_seconds": 10.7,
+    "top_speed_kmh": 197,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 записи о сцеплении и обслуживании тормозов"
+      }
+    ]
   },
   {
     "brand": "Honda",
@@ -305,7 +620,25 @@
     "mileage": 118000,
     "condition": "used",
     "description": "Седан с просторным вторым рядом и удобными сиденьями.",
-    "photo": "/img/cars/vehicle-22.webp"
+    "photo": "/img/cars/vehicle-22.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Серебристый",
+    "trim": "2.4 л Comfort",
+    "torque_nm": 320,
+    "fuel_consumption": 6.6,
+    "range_km": null,
+    "acceleration_seconds": 8.1,
+    "top_speed_kmh": 208,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Владельцы (демо)",
+        "value": "2 владельца по карточке"
+      }
+    ]
   },
   {
     "brand": "Honda",
@@ -319,7 +652,29 @@
     "mileage": 84000,
     "condition": "used",
     "description": "Семейный кроссовер с вместительным багажником.",
-    "photo": "/img/cars/vehicle-23.webp"
+    "photo": "/img/cars/vehicle-23.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серый",
+    "trim": "2.4 л Style",
+    "torque_nm": 320,
+    "fuel_consumption": 7.5,
+    "range_km": null,
+    "acceleration_seconds": 8.2,
+    "top_speed_kmh": 207,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "3 визита по регламенту обслуживания"
+      },
+      {
+        "name": "Комплект",
+        "value": "Зимние шины в комплекте"
+      }
+    ]
   },
   {
     "brand": "Honda",
@@ -333,7 +688,25 @@
     "mileage": 136000,
     "condition": "used",
     "description": "Компактный хэтчбек с трансформируемым задним рядом.",
-    "photo": "/img/cars/vehicle-24.webp"
+    "photo": "/img/cars/vehicle-24.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Бежевый",
+    "trim": "1.5 л Premium",
+    "torque_nm": 230,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 11.5,
+    "top_speed_kmh": 195,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 отметки по обслуживанию подвески"
+      }
+    ]
   },
   {
     "brand": "Mercedes-Benz",
@@ -342,12 +715,30 @@
     "price": 13900000,
     "body": "Седан",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 184,
     "mileage": 97000,
     "condition": "used",
     "description": "Седан с отделкой салона из качественных материалов и плавным ходом.",
-    "photo": "/img/cars/vehicle-25.webp"
+    "photo": "/img/cars/vehicle-25.webp",
+    "transmission": "automatic",
+    "drive_type": "rwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Чёрный",
+    "trim": "2 л Urban",
+    "torque_nm": 320,
+    "fuel_consumption": 5.5,
+    "range_km": null,
+    "acceleration_seconds": 8.2,
+    "top_speed_kmh": 207,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Оснащение",
+        "value": "Панорамная крыша и подогрев передних сидений (демо)"
+      }
+    ]
   },
   {
     "brand": "Mercedes-Benz",
@@ -361,7 +752,25 @@
     "mileage": 174000,
     "condition": "used",
     "description": "Комфортабельный седан бизнес-класса для дальних поездок.",
-    "photo": "/img/cars/vehicle-26.webp"
+    "photo": "/img/cars/vehicle-26.webp",
+    "transmission": "automatic",
+    "drive_type": "rwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Синий",
+    "trim": "2.1 л Luxury",
+    "torque_nm": 420,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 8.8,
+    "top_speed_kmh": 204,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 ремонта: подвеска и датчик двигателя"
+      }
+    ]
   },
   {
     "brand": "Mercedes-Benz",
@@ -370,12 +779,30 @@
     "price": 64000000,
     "body": "Внедорожник",
     "fuel": "petrol",
-    "engine": 4.0,
+    "engine": 4,
     "horsepower": 422,
     "mileage": 42000,
     "condition": "used",
     "description": "Рамный внедорожник с высоким клиренсом и полным приводом.",
-    "photo": "/img/cars/vehicle-27.webp"
+    "photo": "/img/cars/vehicle-27.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Графитовый",
+    "trim": "4 л Executive",
+    "torque_nm": 740,
+    "fuel_consumption": 11.7,
+    "range_km": null,
+    "acceleration_seconds": 3.6,
+    "top_speed_kmh": 262,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 плановых обслуживания, записи сохранены"
+      }
+    ]
   },
   {
     "brand": "Mercedes-Benz",
@@ -384,12 +811,30 @@
     "price": 42000000,
     "body": "Седан",
     "fuel": "petrol",
-    "engine": 3.0,
+    "engine": 3,
     "horsepower": 367,
     "mileage": 51000,
     "condition": "used",
     "description": "Представительский седан с просторным салоном.",
-    "photo": "/img/cars/vehicle-28.webp"
+    "photo": "/img/cars/vehicle-28.webp",
+    "transmission": "automatic",
+    "drive_type": "rwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Белый",
+    "trim": "3 л Sport",
+    "torque_nm": 640,
+    "fuel_consumption": 8.1,
+    "range_km": null,
+    "acceleration_seconds": 4.1,
+    "top_speed_kmh": 249,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Салон (демо-отметка)",
+        "value": "Кожаная обивка, видимых повреждений нет"
+      }
+    ]
   },
   {
     "brand": "Volkswagen",
@@ -403,7 +848,25 @@
     "mileage": 185000,
     "condition": "used",
     "description": "Компактный хэтчбек с удобным управлением в городе.",
-    "photo": "/img/cars/vehicle-29.webp"
+    "photo": "/img/cars/vehicle-29.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Красный",
+    "trim": "1.6 л Comfort",
+    "torque_nm": 180,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 14.7,
+    "top_speed_kmh": 188,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 ремонта: система охлаждения и тормоза"
+      }
+    ]
   },
   {
     "brand": "Volkswagen",
@@ -417,7 +880,25 @@
     "mileage": 124000,
     "condition": "used",
     "description": "Седан с вместительным багажником и просторным салоном.",
-    "photo": "/img/cars/vehicle-30.webp"
+    "photo": "/img/cars/vehicle-30.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Серебристый",
+    "trim": "1.8 л Style",
+    "torque_nm": 320,
+    "fuel_consumption": 5,
+    "range_km": null,
+    "acceleration_seconds": 8.3,
+    "top_speed_kmh": 206,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Комплект",
+        "value": "Два комплекта ковриков"
+      }
+    ]
   },
   {
     "brand": "Volkswagen",
@@ -426,12 +907,30 @@
     "price": 15300000,
     "body": "Кроссовер",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 180,
     "mileage": 67000,
     "condition": "used",
     "description": "Компактный кроссовер для города и загородных поездок.",
-    "photo": "/img/cars/vehicle-31.webp"
+    "photo": "/img/cars/vehicle-31.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серый",
+    "trim": "2 л Premium",
+    "torque_nm": 320,
+    "fuel_consumption": 6.4,
+    "range_km": null,
+    "acceleration_seconds": 8.3,
+    "top_speed_kmh": 206,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "3 записи о регламентном техническом обслуживании"
+      }
+    ]
   },
   {
     "brand": "Volkswagen",
@@ -445,7 +944,25 @@
     "mileage": 151000,
     "condition": "used",
     "description": "Городской седан с практичным багажником.",
-    "photo": "/img/cars/vehicle-32.webp"
+    "photo": "/img/cars/vehicle-32.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Бежевый",
+    "trim": "1.6 л Urban",
+    "torque_nm": 180,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 14.3,
+    "top_speed_kmh": 189,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 ремонта: генератор и ходовая часть"
+      }
+    ]
   },
   {
     "brand": "Audi",
@@ -459,7 +976,25 @@
     "mileage": 137000,
     "condition": "used",
     "description": "Седан с лаконичным интерьером и хорошей шумоизоляцией.",
-    "photo": "/img/cars/vehicle-33.webp"
+    "photo": "/img/cars/vehicle-33.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Чёрный",
+    "trim": "1.8 л Luxury",
+    "torque_nm": 300,
+    "fuel_consumption": 5,
+    "range_km": null,
+    "acceleration_seconds": 8.8,
+    "top_speed_kmh": 204,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Кузов (демо-отметка)",
+        "value": "Записей о ремонте кузова нет"
+      }
+    ]
   },
   {
     "brand": "Audi",
@@ -468,12 +1003,25 @@
     "price": 26500000,
     "body": "Седан",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 245,
     "mileage": 0,
     "condition": "new",
     "description": "Бизнес-седан с цифровой приборной панелью.",
-    "photo": "/img/cars/vehicle-34.webp"
+    "photo": "/img/cars/vehicle-34.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Синий",
+    "trim": "2 л Executive",
+    "torque_nm": 430,
+    "fuel_consumption": 5.5,
+    "range_km": null,
+    "acceleration_seconds": 6.1,
+    "top_speed_kmh": 221,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Audi",
@@ -482,12 +1030,30 @@
     "price": 17500000,
     "body": "Кроссовер",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 252,
     "mileage": 88000,
     "condition": "used",
     "description": "Кроссовер с просторным салоном и полным приводом.",
-    "photo": "/img/cars/vehicle-35.webp"
+    "photo": "/img/cars/vehicle-35.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Графитовый",
+    "trim": "2 л Sport",
+    "torque_nm": 440,
+    "fuel_consumption": 6.4,
+    "range_km": null,
+    "acceleration_seconds": 6,
+    "top_speed_kmh": 223,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Комплект",
+        "value": "Багажный коврик и рейлинги"
+      }
+    ]
   },
   {
     "brand": "BMW",
@@ -496,12 +1062,30 @@
     "price": 12400000,
     "body": "Кроссовер",
     "fuel": "diesel",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 190,
     "mileage": 129000,
     "condition": "used",
     "description": "Кроссовер с удобной посадкой и вместительным салоном.",
-    "photo": "/img/cars/vehicle-36.webp"
+    "photo": "/img/cars/vehicle-36.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Белый",
+    "trim": "2 л Comfort",
+    "torque_nm": 470,
+    "fuel_consumption": 5.2,
+    "range_km": null,
+    "acceleration_seconds": 7.9,
+    "top_speed_kmh": 209,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 записи: тормозные диски и регламентное ТО"
+      }
+    ]
   },
   {
     "brand": "BMW",
@@ -510,12 +1094,30 @@
     "price": 19900000,
     "body": "Седан",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 184,
     "mileage": 91000,
     "condition": "used",
     "description": "Седан с просторным салоном и задним рядом для пассажиров.",
-    "photo": "/img/cars/vehicle-37.webp"
+    "photo": "/img/cars/vehicle-37.webp",
+    "transmission": "automatic",
+    "drive_type": "rwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Красный",
+    "trim": "2 л Style",
+    "torque_nm": 320,
+    "fuel_consumption": 5.5,
+    "range_km": null,
+    "acceleration_seconds": 8.2,
+    "top_speed_kmh": 207,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 обращения: подвеска и аккумулятор"
+      }
+    ]
   },
   {
     "brand": "Mazda",
@@ -529,7 +1131,25 @@
     "mileage": 178000,
     "condition": "used",
     "description": "Компактный хэтчбек с выразительным дизайном кузова.",
-    "photo": "/img/cars/vehicle-38.webp"
+    "photo": "/img/cars/vehicle-38.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серебристый",
+    "trim": "1.6 л Premium",
+    "torque_nm": 180,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 14.3,
+    "top_speed_kmh": 189,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Владельцы (демо)",
+        "value": "1 владелец по карточке"
+      }
+    ]
   },
   {
     "brand": "Mazda",
@@ -543,7 +1163,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Кроссовер с удобным салоном и высоким дорожным просветом.",
-    "photo": "/img/cars/vehicle-39.webp"
+    "photo": "/img/cars/vehicle-39.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серый",
+    "trim": "2.5 л Urban",
+    "torque_nm": 340,
+    "fuel_consumption": 7.7,
+    "range_km": null,
+    "acceleration_seconds": 7.7,
+    "top_speed_kmh": 210,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Mazda",
@@ -552,12 +1185,30 @@
     "price": 8900000,
     "body": "Седан",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 150,
     "mileage": 109000,
     "condition": "used",
     "description": "Седан с просторным салоном и плавной управляемостью.",
-    "photo": "/img/cars/vehicle-40.webp"
+    "photo": "/img/cars/vehicle-40.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Бежевый",
+    "trim": "2 л Luxury",
+    "torque_nm": 260,
+    "fuel_consumption": 5.5,
+    "range_km": null,
+    "acceleration_seconds": 10,
+    "top_speed_kmh": 200,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 записи о ремонте подвески"
+      }
+    ]
   },
   {
     "brand": "Nissan",
@@ -571,7 +1222,25 @@
     "mileage": 224000,
     "condition": "used",
     "description": "Компактный автомобиль для ежедневных поездок.",
-    "photo": "/img/cars/vehicle-41.webp"
+    "photo": "/img/cars/vehicle-41.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Чёрный",
+    "trim": "1.5 л Executive",
+    "torque_nm": 170,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 15,
+    "top_speed_kmh": 188,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "Особенность",
+        "value": "Небольшой расход и простое обслуживание (демо-описание)"
+      }
+    ]
   },
   {
     "brand": "Nissan",
@@ -580,12 +1249,30 @@
     "price": 10900000,
     "body": "Кроссовер",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 144,
     "mileage": 105000,
     "condition": "used",
     "description": "Городской кроссовер с удобной высокой посадкой.",
-    "photo": "/img/cars/vehicle-42.webp"
+    "photo": "/img/cars/vehicle-42.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Синий",
+    "trim": "2 л Sport",
+    "torque_nm": 250,
+    "fuel_consumption": 6.4,
+    "range_km": null,
+    "acceleration_seconds": 10.4,
+    "top_speed_kmh": 198,
+    "warranty_months": 0,
+    "specifications": [
+      {
+        "name": "История сервиса (демо)",
+        "value": "2 обращения: ходовая часть и кондиционер"
+      }
+    ]
   },
   {
     "brand": "Nissan",
@@ -599,7 +1286,20 @@
     "mileage": 69000,
     "condition": "used",
     "description": "Семейный кроссовер с большим багажным отделением.",
-    "photo": "/img/cars/vehicle-43.webp"
+    "photo": "/img/cars/vehicle-43.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Графитовый",
+    "trim": "2.5 л Comfort",
+    "torque_nm": 300,
+    "fuel_consumption": 7.7,
+    "range_km": null,
+    "acceleration_seconds": 8.8,
+    "top_speed_kmh": 204,
+    "warranty_months": 0,
+    "specifications": []
   },
   {
     "brand": "Lada",
@@ -613,7 +1313,20 @@
     "mileage": 155000,
     "condition": "used",
     "description": "Бюджетный седан с простым салоном и вместительным багажником.",
-    "photo": "/img/cars/vehicle-44.webp"
+    "photo": "/img/cars/vehicle-44.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Белый",
+    "trim": "1.6 л Style",
+    "torque_nm": 150,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 15,
+    "top_speed_kmh": 185,
+    "warranty_months": 0,
+    "specifications": []
   },
   {
     "brand": "Lada",
@@ -627,7 +1340,20 @@
     "mileage": 0,
     "condition": "new",
     "description": "Седан для повседневных поездок с просторным салоном.",
-    "photo": "/img/cars/vehicle-45.webp"
+    "photo": "/img/cars/vehicle-45.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Красный",
+    "trim": "1.6 л Premium",
+    "torque_nm": 190,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 14.2,
+    "top_speed_kmh": 189,
+    "warranty_months": 36,
+    "specifications": []
   },
   {
     "brand": "Skoda",
@@ -641,7 +1367,20 @@
     "mileage": 157000,
     "condition": "used",
     "description": "Лифтбек с большим багажным отделением.",
-    "photo": "/img/cars/vehicle-46.webp"
+    "photo": "/img/cars/vehicle-46.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серебристый",
+    "trim": "1.6 л Urban",
+    "torque_nm": 180,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 14.7,
+    "top_speed_kmh": 188,
+    "warranty_months": 0,
+    "specifications": []
   },
   {
     "brand": "Skoda",
@@ -650,12 +1389,25 @@
     "price": 18100000,
     "body": "Кроссовер",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 180,
     "mileage": 62000,
     "condition": "used",
     "description": "Просторный семейный кроссовер с возможностью семиместной компоновки.",
-    "photo": "/img/cars/vehicle-47.webp"
+    "photo": "/img/cars/vehicle-47.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Серый",
+    "trim": "2 л Luxury",
+    "torque_nm": 320,
+    "fuel_consumption": 6.4,
+    "range_km": null,
+    "acceleration_seconds": 8.3,
+    "top_speed_kmh": 206,
+    "warranty_months": 0,
+    "specifications": []
   },
   {
     "brand": "Renault",
@@ -669,7 +1421,20 @@
     "mileage": 199000,
     "condition": "used",
     "description": "Практичный бюджетный седан с простым салоном.",
-    "photo": "/img/cars/vehicle-48.webp"
+    "photo": "/img/cars/vehicle-48.webp",
+    "transmission": "automatic",
+    "drive_type": "fwd",
+    "doors": 4,
+    "seats": 5,
+    "color": "Бежевый",
+    "trim": "1.6 л Executive",
+    "torque_nm": 160,
+    "fuel_consumption": 4.8,
+    "range_km": null,
+    "acceleration_seconds": 15,
+    "top_speed_kmh": 186,
+    "warranty_months": 0,
+    "specifications": []
   },
   {
     "brand": "Renault",
@@ -678,12 +1443,25 @@
     "price": 7900000,
     "body": "Внедорожник",
     "fuel": "petrol",
-    "engine": 2.0,
+    "engine": 2,
     "horsepower": 143,
     "mileage": 116000,
     "condition": "used",
     "description": "Компактный автомобиль с высоким клиренсом и полным приводом.",
-    "photo": "/img/cars/vehicle-49.webp"
+    "photo": "/img/cars/vehicle-49.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 5,
+    "color": "Чёрный",
+    "trim": "2 л Sport",
+    "torque_nm": 250,
+    "fuel_consumption": 6.4,
+    "range_km": null,
+    "acceleration_seconds": 10.5,
+    "top_speed_kmh": 198,
+    "warranty_months": 0,
+    "specifications": []
   },
   {
     "brand": "Kia",
@@ -697,6 +1475,19 @@
     "mileage": 79000,
     "condition": "used",
     "description": "Семейный кроссовер с просторным салоном.",
-    "photo": "/img/cars/vehicle-50.webp"
+    "photo": "/img/cars/vehicle-50.webp",
+    "transmission": "automatic",
+    "drive_type": "awd",
+    "doors": 5,
+    "seats": 7,
+    "color": "Синий",
+    "trim": "2.2 л Comfort",
+    "torque_nm": 490,
+    "fuel_consumption": 5.6,
+    "range_km": null,
+    "acceleration_seconds": 7.5,
+    "top_speed_kmh": 211,
+    "warranty_months": 0,
+    "specifications": []
   }
 ]

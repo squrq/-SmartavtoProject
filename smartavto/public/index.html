@@ -19,7 +19,7 @@
     <nav class="site-nav" aria-label="Основное меню">
       <a href="/" data-route="home">Главная</a>
       <a href="/catalog" data-route="catalog">Каталог</a>
-      <a href="/cabinet" data-route="cabinet" id="nav-cabinet">Кабинет</a>
+      <a class="hidden" href="/cabinet" data-route="cabinet" id="nav-cabinet">Кабинет</a>
     </nav>
     <div class="header-actions">
       <button class="button button--quiet theme-toggle" id="theme-toggle" type="button" aria-label="Включить светлую тему" title="Включить светлую тему" aria-pressed="false">
@@ -61,15 +61,23 @@
 
     <section class="catalog-section" id="catalog" data-view="catalog">
       <div class="section-heading">
-        <div><h2>Каталог автомобилей</h2><p class="catalog-note">Цены и характеристики в каталоге приведены для демонстрации проекта.</p></div>
+        <div><h2>Каталог автомобилей</h2><p class="catalog-note">Цены, характеристики и записи об обслуживании приведены для демонстрации проекта.</p></div>
       </div>
       <form class="filters" id="filters">
         <label class="filter-search"><span aria-hidden="true">⌕</span><input id="search" name="q" type="search" placeholder="Марка или модель" maxlength="60"></label>
         <label><span class="sr-only">Марка</span><select id="brand-filter" name="brand"><option value="">Все марки</option></select></label>
         <label><span class="sr-only">Тип кузова</span><select id="body-filter" name="body"><option value="">Любой кузов</option></select></label>
+        <label><span class="sr-only">Топливо</span><select id="fuel-filter" name="fuel"><option value="">Любое топливо</option><option value="petrol">Бензин</option><option value="diesel">Дизель</option><option value="hybrid">Гибрид</option><option value="electric">Электро</option></select></label>
+        <label><span class="sr-only">Коробка передач</span><select id="transmission-filter" name="transmission"><option value="">Любая коробка</option><option value="automatic">Автомат</option><option value="manual">Механика</option></select></label>
+        <label><span class="sr-only">Состояние</span><select id="condition-filter" name="condition"><option value="">Любое состояние</option><option value="new">Новые</option><option value="used">С пробегом</option></select></label>
+        <label><span class="sr-only">Привод</span><select id="drive-filter" name="drive_type"><option value="">Любой привод</option><option value="fwd">Передний</option><option value="rwd">Задний</option><option value="awd">Полный AWD</option><option value="4wd">Полный 4WD</option></select></label>
         <label class="filter-price"><span class="sr-only">Цена от</span><input name="minPrice" type="number" min="0" placeholder="Цена от"></label>
         <label class="filter-price"><span class="sr-only">Цена до</span><input name="maxPrice" type="number" min="0" placeholder="до"></label>
-        <label><span class="sr-only">Сортировка</span><select id="sort-filter" name="sort"><option value="newest">Сначала новые</option><option value="price_asc">Сначала дешевле</option><option value="price_desc">Сначала дороже</option><option value="year_desc">По году выпуска</option></select></label>
+        <label class="filter-price"><span class="sr-only">Год от</span><input name="minYear" type="number" min="1900" max="2100" placeholder="Год от"></label>
+        <label class="filter-price"><span class="sr-only">Год до</span><input name="maxYear" type="number" min="1900" max="2100" placeholder="Год до"></label>
+        <label class="filter-price"><span class="sr-only">Пробег от, км</span><input name="minMileage" type="number" min="0" placeholder="Пробег от"></label>
+        <label class="filter-price"><span class="sr-only">Пробег до, км</span><input name="maxMileage" type="number" min="0" placeholder="Пробег до"></label>
+        <label><span class="sr-only">Сортировка</span><select id="sort-filter" name="sort"><option value="newest">Сначала добавленные</option><option value="price_asc">Цена: по возрастанию</option><option value="price_desc">Цена: по убыванию</option><option value="year_desc">Год: сначала новее</option><option value="year_asc">Год: сначала старше</option><option value="mileage_asc">Пробег: меньше</option><option value="mileage_desc">Пробег: больше</option><option value="horsepower_desc">Мощность: выше</option><option value="horsepower_asc">Мощность: ниже</option></select></label>
         <button class="button button--dark filter-submit" type="submit">Подобрать</button>
       </form>
       <div class="catalog-meta"><p id="catalog-status" role="status" aria-live="polite">Загружаем автомобили…</p><button class="text-button" id="filters-reset" type="button">Сбросить фильтры <span aria-hidden="true">↺</span></button></div>
