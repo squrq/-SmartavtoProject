@@ -95,7 +95,8 @@ CREATE TABLE request_messages (
   request_id      INT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
   sender_user_id  INT REFERENCES users(id) ON DELETE SET NULL,
   message         VARCHAR(2000) NOT NULL CHECK (length(trim(message)) BETWEEN 1 AND 2000),
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  read_at         TIMESTAMPTZ
 );
 
 -- Индексы для фильтров каталога и админ-списка

@@ -113,7 +113,7 @@
       </form>
     </section>
     <section class="dashboard-panel hidden" id="my-requests-panel" aria-label="Мои обращения">
-      <div class="panel-heading"><div><h3>Покупки и консультации</h3><p>Следите за статусом заявки и переписывайтесь с менеджером.</p></div><button class="button button--accent" type="button" data-consultation>Новая консультация</button></div>
+      <div class="panel-heading"><div><h3>Мои обращения</h3><p>История покупок, консультаций и завершённых разговоров с поддержкой.</p></div><button class="button button--accent" type="button" data-consultation>Новая консультация</button></div>
       <p class="panel-message" id="my-requests-status" role="status"></p>
       <div class="request-list" id="my-request-list"></div>
     </section>
@@ -137,7 +137,7 @@
       </div>
     </section>
     <section class="dashboard-panel" id="requests-panel" aria-label="Обращения">
-      <div class="panel-heading"><div><h3>Очередь обращений</h3><p>Свяжитесь с клиентом, ответьте в переписке и обновите статус</p></div><label class="compact-select"><span class="sr-only">Фильтр по статусу</span><select id="request-status-filter"><option value="">Все статусы</option><option value="new">Новые</option><option value="in_progress">В работе</option><option value="done">Завершены</option><option value="rejected">Отклонены</option></select></label></div>
+      <div class="panel-heading"><div><h3>Очередь обращений</h3><p>Свяжитесь с клиентом, ответьте в переписке и обновите статус</p></div><label class="compact-select"><span class="sr-only">Фильтр по статусу</span><select id="request-status-filter"><option value="active" selected>Активные</option><option value="">Все статусы</option><option value="new">Новые</option><option value="in_progress">В работе</option><option value="closed">Завершённые и отклонённые</option><option value="done">Завершены</option><option value="rejected">Отклонены</option></select></label></div>
       <p class="panel-message" id="requests-status" role="status"></p>
       <div class="queue-actions">
         <label for="request-type-filter">Тип обращения</label>
