@@ -14,17 +14,16 @@ async function seed() {
              EXISTS (SELECT 1 FROM body_types) AS has_body_types,
              EXISTS (SELECT 1 FROM cars) AS has_cars
     `);
-    if (dataState.has_brands || dataState.has_body_types || dataState.has_cars) {
-      console.log('Демо-данные не загружены: справочники или каталог уже заполнены');
-      return;
-    }
-
     await client.query('BEGIN');
     try {
-      const sql = fs.readFileSync(path.join(__dirname, '..', 'db', 'seed.sql'), 'utf8');
-      await client.query(sql);
+      if (!dataState.has_brands && !dataState.has_body_types && !dataState.has_cars) {
+        const initial = fs.readFileSync(path.join(__dirname, '..', 'db', 'seed.sql'), 'utf8');
+        await client.query(initial);
+      }
+      const additional = fs.readFileSync(path.join(__dirname, '..', 'db', 'seed_additional.sql'), 'utf8');
+      await client.query(additional);
       await client.query('COMMIT');
-      console.log('Загружены демонстрационные автомобили и справочники');
+      console.log('Демонстрационный каталог дополнен');
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;

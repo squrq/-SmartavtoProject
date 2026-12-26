@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const HttpError = require('../utils/HttpError');
+const User = require('../models/userModel');
 
 function readBearerToken(req) {
   const header = req.get('authorization');
@@ -9,15 +10,29 @@ function readBearerToken(req) {
   return match[1];
 }
 
-// Необязательная авторизация: если токен есть и верный — заполняем req.user
-function optionalAuth(req, res, next) {
+async function loadCurrentUser(req, token) {
+  let payload;
   try {
-    const token = readBearerToken(req);
-    if (token) req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
-  } catch (error) {
-    next(error instanceof HttpError ? error : new HttpError(401, 'Токен недействителен или истёк'));
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    throw new HttpError(401, 'Токен недействителен или истёк');
   }
+  const id = Number(payload.id);
+  if (!Number.isInteger(id) || id < 1) throw new HttpError(401, 'Токен недействителен или истёк');
+  const user = await User.findById(id);
+  if (!user) throw new HttpError(401, 'Учётная запись не найдена');
+  if (user.is_blocked) throw new HttpError(403, 'Учётная запись заблокирована. Обратитесь к администратору.');
+  req.user = user;
+}
+function optionalAuth(req, res, next) {
+  let token;
+  try {
+    token = readBearerToken(req);
+  } catch (error) {
+    return next(error);
+  }
+  if (!token) return next();
+  loadCurrentUser(req, token).then(() => next()).catch(next);
 }
 
 function requireAuth(req, res, next) {
@@ -28,12 +43,7 @@ function requireAuth(req, res, next) {
     return next(error);
   }
   if (!token) return next(new HttpError(401, 'Требуется авторизация'));
-  try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
-  } catch {
-    next(new HttpError(401, 'Токен недействителен или истёк'));
-  }
+  loadCurrentUser(req, token).then(() => next()).catch(next);
 }
 
 function requireAdmin(req, res, next) {
@@ -43,4 +53,11 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { optionalAuth, requireAuth, requireAdmin };
+function requireStaff(req, res, next) {
+  if (!req.user || !['admin', 'operator'].includes(req.user.role)) {
+    return next(new HttpError(403, 'Доступ только для администратора или оператора'));
+  }
+  next();
+}
+
+module.exports = { optionalAuth, requireAuth, requireAdmin, requireStaff };

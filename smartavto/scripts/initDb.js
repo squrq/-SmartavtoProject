@@ -1,4 +1,3 @@
-// Создаёт таблицы и заливает тестовые данные: npm run db:init
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');

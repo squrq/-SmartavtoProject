@@ -2,23 +2,138 @@ const db = require('../config/db');
 
 const create = async (d) =>
   (await db.query(
-    `INSERT INTO requests (car_id, user_id, name, phone, email, type, message)
-     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    `INSERT INTO requests (car_id, user_id, name, phone, email, type, message, car_snapshot)
+     VALUES ($1,$2,$3,$4,$5,$6::text,$7,
+       CASE WHEN $6::text = 'purchase' THEN
+         (SELECT jsonb_build_object('brand', b.name, 'model', c.model, 'year', c.year, 'price', c.price)
+          FROM cars c JOIN brands b ON b.id = c.brand_id WHERE c.id = $1)
+       END) RETURNING *`,
     [d.car_id ?? null, d.user_id ?? null, d.name, d.phone, d.email ?? null, d.type, d.message ?? null])).rows[0];
 
-const findAll = async (status) => {
+const findAll = async (status, userId = null) => {
   const params = [];
-  let where = '';
-  if (status) { params.push(status); where = 'WHERE r.status = $1'; }
+  const conditions = [];
+  if (status) { params.push(status); conditions.push(`r.status = $${params.length}`); }
+  if (userId !== null) { params.push(userId); conditions.push(`r.user_id = $${params.length}`); }
   return (await db.query(
-    `SELECT r.*, b.name || ' ' || c.model AS car
+    `SELECT r.*, COALESCE((r.car_snapshot->>'brand') || ' ' || (r.car_snapshot->>'model'),
+                            b.name || ' ' || c.model) AS car, manager.full_name AS manager_name,
+            (SELECT image.url FROM car_images image WHERE image.car_id = r.car_id
+             ORDER BY image.is_main DESC, image.id LIMIT 1) AS car_image
      FROM requests r
      LEFT JOIN cars c ON c.id = r.car_id
      LEFT JOIN brands b ON b.id = c.brand_id
-     ${where} ORDER BY r.created_at DESC`, params)).rows;
+     LEFT JOIN users manager ON manager.id = r.assigned_operator_id
+     ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+     ORDER BY r.created_at DESC`, params)).rows;
+};
+
+const findById = async (id) =>
+  (await db.query('SELECT id, user_id, assigned_operator_id, status FROM requests WHERE id = $1', [id])).rows[0];
+
+const assignOperator = async (id, operatorId) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const request = (await client.query(
+      'SELECT id, assigned_operator_id, status FROM requests WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!request) {
+      await client.query('COMMIT');
+      return { outcome: 'not_found' };
+    }
+    if (['done', 'rejected'].includes(request.status)) {
+      await client.query('COMMIT');
+      return { outcome: 'closed' };
+    }
+    if (request.assigned_operator_id && Number(request.assigned_operator_id) !== Number(operatorId)) {
+      await client.query('COMMIT');
+      return { outcome: 'assigned_to_other' };
+    }
+    const updated = (await client.query(
+      `UPDATE requests
+       SET assigned_operator_id = $2,
+           status = CASE WHEN status = 'new' THEN 'in_progress' ELSE status END
+       WHERE id = $1
+       RETURNING *`, [id, operatorId])).rows[0];
+    await client.query('COMMIT');
+    return { outcome: 'assigned', request: updated };
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch { /* connection may already be closed */ }
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+async function openSupport(user, message, newConversation = false) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [347202, user.id]);
+    let request = null;
+    if (!newConversation) {
+      ({ rows: [request] } = await client.query(
+        `SELECT * FROM requests WHERE user_id = $1 AND type = 'support'
+         AND status IN ('new', 'in_progress') ORDER BY id DESC LIMIT 1`, [user.id]));
+    }
+    if (!request) {
+      ({ rows: [request] } = await client.query(
+        `INSERT INTO requests (user_id, name, phone, email, type)
+         VALUES ($1,$2,$3,$4,'support') RETURNING *`,
+        [user.id, user.full_name, user.phone || '', user.email]));
+    }
+    await client.query(
+      'INSERT INTO request_messages (request_id, sender_user_id, message) VALUES ($1,$2,$3)',
+      [request.id, user.id, message]);
+    await client.query('COMMIT');
+    return request;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+const findMessages = async (id) =>
+  (await db.query(
+    `SELECT m.id, m.request_id, m.sender_user_id, m.message, m.created_at,
+            u.full_name AS sender_name, u.role AS sender_role, u.avatar_url AS sender_avatar
+     FROM request_messages m
+     LEFT JOIN users u ON u.id = m.sender_user_id
+     WHERE m.request_id = $1 ORDER BY m.created_at ASC, m.id ASC`, [id])).rows;
+
+const addMessage = async (id, senderId, senderRole, message) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: [request] } = await client.query(
+      'SELECT id FROM requests WHERE id = $1 FOR UPDATE', [id]);
+    if (!request) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const { rows: [created] } = await client.query(
+      `INSERT INTO request_messages (request_id, sender_user_id, message)
+       VALUES ($1, $2, $3)
+       RETURNING id, request_id, sender_user_id, message, created_at`, [id, senderId, message]);
+    if (senderRole === 'operator' || senderRole === 'admin') {
+      await client.query(
+        `UPDATE requests SET assigned_operator_id = COALESCE(assigned_operator_id, $1),
+         status = CASE WHEN status = 'new' THEN 'in_progress' ELSE status END
+         WHERE id = $2`, [senderId, id]);
+    }
+    await client.query('COMMIT');
+    return created;
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {  }
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 const updateStatus = async (id, status) =>
   (await db.query('UPDATE requests SET status = $1 WHERE id = $2 RETURNING *', [status, id])).rows[0];
 
-module.exports = { create, findAll, updateStatus };
+module.exports = { create, findAll, findById, assignOperator, findMessages, addMessage, updateStatus, openSupport };

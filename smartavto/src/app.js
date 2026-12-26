@@ -1,10 +1,12 @@
 const path = require('path');
+const fs = require('fs/promises');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const healthController = require('./controllers/healthController');
+const uploads = require('./config/uploads');
 
 const app = express();
 
@@ -48,15 +50,11 @@ function corsForRequest(req, res, next) {
       } catch {
         return callback(null, false);
       }
-
-      // Разрешаем тот же origin, чтобы сайт и API на одном Express-сервере
-      // работали без ручной настройки CORS_ORIGINS.
       let isSameOrigin = false;
       try {
         const requestOrigin = new URL(`${req.protocol}://${req.get('host')}`).origin;
         isSameOrigin = parsedOrigin.origin === requestOrigin;
       } catch {
-        // Некорректный Host не считается same-origin.
       }
       callback(null, isSameOrigin || allowedOrigins.has(parsedOrigin.origin));
     },
@@ -64,7 +62,7 @@ function corsForRequest(req, res, next) {
 }
 
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'https:', 'data:'] } } }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(express.json({ limit: '100kb', strict: true }));
 
@@ -73,10 +71,19 @@ app.get('/api/health', healthController.health);
 app.get('/api/ready', healthController.ready);
 
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
+app.use('/api/car-photos', require('./routes/photoRoutes'));
 app.use('/api/cars', require('./routes/carRoutes'));
 app.use('/api/requests', require('./routes/requestRoutes'));
-app.use('/api', require('./routes/referenceRoutes')); // /brands, /body-types, /stats
+app.use('/api', require('./routes/referenceRoutes'));
 
+app.use('/uploads', express.static(uploads));
+app.get(['/catalog', '/cabinet'], (req, res, next) => {
+  const page = req.path.replace(/\/$/, '') === '/catalog' ? 'catalog' : 'cabinet';
+  fs.readFile(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+    .then(html => res.type('html').send(html.replace('data-page="home"', `data-page="${page}"`)))
+    .catch(next);
+});
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.use(notFound);

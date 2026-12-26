@@ -12,6 +12,4 @@ const pool = new Pool({
 pool.on('error', (error) => {
   console.error('Неожиданная ошибка свободного соединения с БД:', error.message);
 });
-
-// Все запросы к БД идут через параметры ($1, $2...) — защита от SQL-инъекций
 module.exports = { query: (text, params) => pool.query(text, params), pool };

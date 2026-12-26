@@ -1,14 +1,150 @@
 const db = require('../config/db');
 
 const findByEmail = async (email) =>
-  (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows[0];
+  (await db.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email])).rows[0];
+
+const findByLogin = async (identifier) => {
+  const value = String(identifier).trim();
+  if (value.includes('@')) return findByEmail(value);
+  const phone = value.replace(/\D/g, '');
+  return (await db.query('SELECT * FROM users WHERE phone = $1', [phone])).rows[0];
+};
 
 const findById = async (id) =>
-  (await db.query('SELECT id, full_name, email, role FROM users WHERE id = $1', [id])).rows[0];
-
-const create = async ({ full_name, email, password_hash, role = 'user' }) =>
   (await db.query(
-    `INSERT INTO users (full_name, email, password_hash, role) VALUES ($1,$2,$3,$4)
-     RETURNING id, full_name, email, role`, [full_name, email, password_hash, role])).rows[0];
+    'SELECT id, full_name, email, phone, role, avatar_url, is_blocked, created_at FROM users WHERE id = $1', [id])).rows[0];
 
-module.exports = { findByEmail, findById, create };
+const findByPhone = async (phone) =>
+  (await db.query(
+    `SELECT id, full_name, email, phone, role, created_at
+     FROM users WHERE regexp_replace(phone, '[^0-9]', '', 'g') = $1 ORDER BY id LIMIT 20`, [phone])).rows;
+
+const searchByPhone = async (digits) =>
+  (await db.query(
+    `SELECT u.id, u.full_name, u.email, u.phone, u.role, u.is_blocked, u.created_at,
+            COUNT(r.id)::int AS requests_count
+     FROM users u
+     LEFT JOIN requests r ON r.user_id = u.id
+     WHERE regexp_replace(u.phone, '[^0-9]', '', 'g') LIKE '%' || $1 || '%'
+     GROUP BY u.id
+     ORDER BY CASE WHEN regexp_replace(u.phone, '[^0-9]', '', 'g') = $1 THEN 0 ELSE 1 END,
+              u.created_at DESC, u.id
+     LIMIT 50`, [digits])).rows;
+
+const findAdminDetails = async (id) => {
+  const user = (await db.query(
+    `SELECT id, full_name, email, phone, role, avatar_url, is_blocked,
+            blocked_at, blocked_by, block_reason, created_at
+     FROM users WHERE id = $1`, [id])).rows[0];
+  if (!user) return null;
+  const requests = (await db.query(
+    `SELECT id, type, status, message, car_id, created_at
+     FROM requests WHERE user_id = $1
+     ORDER BY created_at DESC, id DESC LIMIT 20`, [id])).rows;
+  return { ...user, requests };
+};
+
+const create = async ({ full_name, email, phone, password_hash, role = 'user' }) =>
+  (await db.query(
+    `INSERT INTO users (full_name, email, phone, password_hash, role)
+     VALUES ($1,$2,$3,$4,$5)
+     RETURNING id, full_name, email, phone, role, avatar_url, created_at`,
+    [full_name, email, phone, password_hash, role])).rows[0];
+
+const updateProfile = async (id, { full_name, email, phone }) =>
+  (await db.query(
+    `UPDATE users SET full_name = $1, email = $2, phone = $3
+     WHERE id = $4
+     RETURNING id, full_name, email, phone, role, avatar_url, created_at`,
+    [full_name, email, phone, id])).rows[0];
+
+const updateAvatar = async (id, url) =>
+  (await db.query(
+    'UPDATE users SET avatar_url = $1 WHERE id = $2 RETURNING id, full_name, email, phone, role, avatar_url, created_at',
+    [url, id])).rows[0];
+
+async function updateRole(id, role, actorId) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1)', [347201]);
+
+    const target = (await client.query(
+      'SELECT id, role, is_blocked FROM users WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!target) {
+      await client.query('COMMIT');
+      return { outcome: 'not_found' };
+    }
+    if (Number(actorId) === Number(id) && role !== 'admin') {
+      await client.query('COMMIT');
+      return { outcome: 'self_change' };
+    }
+    if (target.role === 'admin' && role !== 'admin' && !target.is_blocked) {
+      const { rows: [{ count }] } = await client.query(
+        "SELECT COUNT(*)::int AS count FROM users WHERE role = 'admin' AND is_blocked = FALSE");
+      if (count <= 1) {
+        await client.query('COMMIT');
+        return { outcome: 'last_admin' };
+      }
+    }
+
+    const user = (await client.query(
+      `UPDATE users SET role = $1
+       WHERE id = $2
+       RETURNING id, full_name, email, phone, role, is_blocked, created_at`, [role, id])).rows[0];
+    await client.query('COMMIT');
+    return { outcome: 'updated', user };
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {  }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function setBlocked(id, isBlocked, reason, actorId) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1)', [347201]);
+    const target = (await client.query(
+      'SELECT id, role, is_blocked FROM users WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!target) {
+      await client.query('COMMIT');
+      return { outcome: 'not_found' };
+    }
+    if (Number(actorId) === Number(id) && isBlocked) {
+      await client.query('COMMIT');
+      return { outcome: 'self_block' };
+    }
+    if (target.role === 'admin' && !target.is_blocked && isBlocked) {
+      const { rows: [{ count }] } = await client.query(
+        "SELECT COUNT(*)::int AS count FROM users WHERE role = 'admin' AND is_blocked = FALSE");
+      if (count <= 1) {
+        await client.query('COMMIT');
+        return { outcome: 'last_admin' };
+      }
+    }
+    const user = (await client.query(
+      `UPDATE users
+       SET is_blocked = $1,
+           blocked_at = CASE WHEN $1 THEN NOW() ELSE NULL END,
+           blocked_by = CASE WHEN $1 THEN $2 ELSE NULL END,
+           block_reason = CASE WHEN $1 THEN NULLIF($3, '') ELSE NULL END
+       WHERE id = $4
+       RETURNING id, full_name, email, phone, role, is_blocked, blocked_at, blocked_by, block_reason, created_at`,
+      [isBlocked, actorId, reason || '', id])).rows[0];
+    await client.query('COMMIT');
+    return { outcome: 'updated', user };
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch { }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = {
+  findByEmail, findByLogin, findById, findByPhone, searchByPhone, findAdminDetails,
+  create, updateProfile, updateAvatar, updateRole, setBlocked,
+};
