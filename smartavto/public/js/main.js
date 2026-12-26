@@ -38,6 +38,36 @@ function node(tag, className, text) {
   return el;
 }
 
+function setTheme(theme, persist = false) {
+  const selected = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = selected;
+  if (persist) {
+    try { localStorage.setItem('smartavto-theme', selected); } catch { /* theme still changes for this page */ }
+  }
+  const button = $('#theme-toggle');
+  if (!button) return;
+  const nextLabel = selected === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+  $('.theme-toggle__icon', button).textContent = selected === 'dark' ? '☼' : '☾';
+  $('.theme-toggle__label', button).textContent = nextLabel;
+  button.setAttribute('aria-label', `Включить ${nextLabel.toLowerCase()}`);
+  button.title = `Включить ${nextLabel.toLowerCase()}`;
+  button.setAttribute('aria-pressed', String(selected === 'light'));
+}
+
+function initializeTheme() {
+  let selected = 'dark';
+  try { selected = localStorage.getItem('smartavto-theme') === 'light' ? 'light' : 'dark'; } catch { /* dark is the default */ }
+  setTheme(selected);
+  $('#theme-toggle')?.addEventListener('click', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === 'smartavto-theme') setTheme(event.newValue === 'light' ? 'light' : 'dark');
+  });
+}
+
+initializeTheme();
+
 function paintAvatar(container, user) {
   container.replaceChildren();
   const initials = (user?.full_name || 'SmartAvto').trim().split(/\s+/).slice(0, 2)

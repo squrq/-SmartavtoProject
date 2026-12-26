@@ -7,6 +7,7 @@
   <meta name="description" content="Подберите автомобиль в SmartAvto: подробные характеристики, консультации специалистов и удобные заявки онлайн.">
   <title>SmartAvto — автомобили и консультации</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/css/base.css">
 </head>
 <body data-page="home">
@@ -21,6 +22,9 @@
       <a href="/cabinet" data-route="cabinet">Кабинет</a>
     </nav>
     <div class="header-actions">
+      <button class="button button--quiet theme-toggle" id="theme-toggle" type="button" aria-label="Включить светлую тему" title="Включить светлую тему" aria-pressed="false">
+        <span class="theme-toggle__icon" aria-hidden="true">☼</span><span class="theme-toggle__label">Светлая тема</span>
+      </button>
       <a class="header-account hidden" id="header-account" href="/cabinet" aria-label="Личный кабинет"></a>
       <button class="button button--quiet" id="auth-open" type="button">Войти</button>
       <button class="button button--quiet hidden" id="logout" type="button">Выйти</button>

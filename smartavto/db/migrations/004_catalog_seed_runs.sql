@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS catalog_seed_runs (
+  name TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
