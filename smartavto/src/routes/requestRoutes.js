@@ -10,6 +10,7 @@ router.get('/mine', requireAuth, c.mine);
 router.get('/', requireAuth, v.requestQuery, validate, c.list);
 router.post('/:id/assign', requireAuth, requireStaff, v.idParam, validate, c.assign);
 router.get('/:id/messages', requireAuth, v.idParam, validate, c.messages);
+router.post('/:id/read', requireAuth, v.idParam, validate, c.markMessagesRead);
 router.post('/:id/messages', requireAuth, v.idParam, v.requestMessage, validate, c.addMessage);
 router.patch('/:id/status', requireAuth, requireStaff, v.idParam, v.requestStatus, validate, c.setStatus);
 

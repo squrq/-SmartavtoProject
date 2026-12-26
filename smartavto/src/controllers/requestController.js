@@ -46,6 +46,15 @@ exports.messages = asyncHandler(async (req, res) => {
   res.json(await Request.findMessages(req.params.id));
 });
 
+exports.markMessagesRead = asyncHandler(async (req, res) => {
+  const request = await accessibleRequest(req.params.id, req.user);
+  if (req.user.role === 'operator' && Number(request.assigned_operator_id) !== Number(req.user.id)) {
+    throw new HttpError(403, 'Прочитать переписку может только назначенный оператор');
+  }
+  const count = await Request.markMessagesRead(req.params.id, req.user.id);
+  res.json({ marked_read: count });
+});
+
 exports.addMessage = asyncHandler(async (req, res) => {
   const request = await accessibleRequest(req.params.id, req.user);
   if (['done', 'rejected'].includes(request.status)) throw new HttpError(409, 'Переписка по закрытому обращению недоступна');

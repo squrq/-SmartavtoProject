@@ -9,7 +9,9 @@ const create = async (d) =>
 const findAll = async (status, userId = null) => {
   const params = [];
   const conditions = [];
-  if (status) { params.push(status); conditions.push(`r.status = $${params.length}`); }
+  if (status === 'active') conditions.push("r.status IN ('new', 'in_progress')");
+  else if (status === 'closed') conditions.push("r.status IN ('done', 'rejected')");
+  else if (status) { params.push(status); conditions.push(`r.status = $${params.length}`); }
   if (userId !== null) { params.push(userId); conditions.push(`r.user_id = $${params.length}`); }
   return (await db.query(
     `SELECT r.*, b.name || ' ' || c.model AS car,
@@ -91,7 +93,7 @@ const assignOperator = async (id, operatorId) => {
 
 const findMessages = async (id) =>
   (await db.query(
-    `SELECT m.id, m.request_id, m.sender_user_id, m.message, m.created_at,
+    `SELECT m.id, m.request_id, m.sender_user_id, m.message, m.created_at, m.read_at,
             u.full_name AS sender_name, u.role AS sender_role,
             (SELECT '/api/users/' || avatar.user_id::text || '/avatar?v=' ||
                     floor(EXTRACT(EPOCH FROM avatar.updated_at) * 1000)::bigint::text
@@ -99,6 +101,13 @@ const findMessages = async (id) =>
      FROM request_messages m
      LEFT JOIN users u ON u.id = m.sender_user_id
      WHERE m.request_id = $1 ORDER BY m.created_at ASC, m.id ASC`, [id])).rows;
+
+const markMessagesRead = async (id, readerId) =>
+  (await db.query(
+    `UPDATE request_messages
+     SET read_at = NOW()
+     WHERE request_id = $1 AND sender_user_id IS DISTINCT FROM $2 AND read_at IS NULL
+     RETURNING id`, [id, readerId])).rowCount;
 
 const addMessage = async (id, senderId, senderRole, message) => {
   const client = await db.pool.connect();
@@ -134,4 +143,4 @@ const addMessage = async (id, senderId, senderRole, message) => {
 const updateStatus = async (id, status) =>
   (await db.query('UPDATE requests SET status = $1 WHERE id = $2 RETURNING *', [status, id])).rows[0];
 
-module.exports = { create, findAll, findById, assignOperator, openSupport, findMessages, addMessage, updateStatus };
+module.exports = { create, findAll, findById, assignOperator, openSupport, findMessages, markMessagesRead, addMessage, updateStatus };
