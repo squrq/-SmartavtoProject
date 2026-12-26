@@ -13,10 +13,16 @@ let pendingRequest = null;
 let requestedThread = new URLSearchParams(location.search).get('request');
 let supportUnreadMessages = 0;
 let watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+let selectedSupportRequestId = null;
+let supportConversations = [];
+let supportNewConversation = false;
 let refreshingThreads = false;
 let staffUnreadMessages = 0;
 let staffKnownRequestIds = null;
 const staffMessageIds = new Map();
+const supportMessageIds = new Map();
+const supportUnreadByRequest = new Map();
+const supportConversationStates = new Map();
 const labels = {
   fuel: { petrol: 'Бензин', diesel: 'Дизель', hybrid: 'Гибрид', electric: 'Электро' },
   transmission: { automatic: 'Автомат', manual: 'Механика' },
@@ -790,31 +796,77 @@ async function loadMyRequests() {
   }
 }
 
-async function loadSupport() {
-  const list = $('#support-list');
-  supportUnreadMessages = 0;
+function supportConversationTitle(request) {
+  return ({
+    support: 'Обращение в поддержку',
+    consultation: 'Консультация',
+    purchase: 'Покупка автомобиля',
+  })[request.type] || 'Обращение';
+}
+
+function updateSupportUnreadTotal() {
+  supportUnreadMessages = [...supportUnreadByRequest.values()].reduce((total, count) => total + count, 0);
   updateSupportUnread();
+}
+
+function renderSupportConversations(requests, selectedId = selectedSupportRequestId) {
+  const list = $('#support-conversations');
+  const count = $('#support-conversation-count');
+  if (!list || !count) return;
+  count.textContent = String(requests.length);
+  list.replaceChildren();
+  if (!requests.length) {
+    list.append(node('p', 'support-chat__empty-list', 'Открытых чатов пока нет. Начните разговор в поле справа.'));
+    return;
+  }
+  for (const request of requests) {
+    const title = supportConversationTitle(request);
+    const button = node('button', `support-chat__conversation${String(request.id) === String(selectedId) ? ' is-active' : ''}`);
+    button.type = 'button';
+    button.dataset.requestId = request.id;
+    button.setAttribute('aria-pressed', String(String(request.id) === String(selectedId)));
+    const unread = supportUnreadByRequest.get(String(request.id)) || 0;
+    button.append(
+      node('strong', '', `${title} · №${request.id}`),
+      node('span', '', request.car || request.message || `${labels.status[request.status] || 'Открыто'}${request.manager_name ? ` · ${request.manager_name}` : ''}`),
+      node('small', '', unread ? `${unread} новых` : (labels.status[request.status] || 'Открыто')),
+    );
+    button.addEventListener('click', () => {
+      supportNewConversation = false;
+      selectedSupportRequestId = String(request.id);
+      loadSupport();
+    });
+    list.append(button);
+  }
+}
+
+async function loadSupport(preferredId = selectedSupportRequestId) {
+  const list = $('#support-list');
   list.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
   try {
-    const requests = (await callApi('/requests/mine')).filter(request => request.type === 'support');
-    const active = requests.find(request => ['new', 'in_progress'].includes(request.status));
-    const request = active;
+    const requests = await callApi('/requests/mine');
+    const conversations = requests.filter(request => ['support', 'consultation', 'purchase'].includes(request.type)
+      && ['new', 'in_progress'].includes(request.status));
+    supportConversations = conversations;
+    if (!supportNewConversation) {
+      const preferred = conversations.find(request => String(request.id) === String(preferredId));
+      selectedSupportRequestId = preferred ? String(preferred.id) : (conversations[0] ? String(conversations[0].id) : null);
+    }
+    renderSupportConversations(conversations, selectedSupportRequestId);
+    const request = conversations.find(item => String(item.id) === String(selectedSupportRequestId));
     if (!request) {
-      const latest = requests[0];
+      selectedSupportRequestId = null;
       list.dataset.requestId = '';
       list.dataset.requestStatus = '';
-      list.dataset.status = latest?.status || '';
+      list.dataset.status = '';
       list.dataset.lastMessageId = '0';
-      list.replaceChildren(node('p', 'support-chat__empty', latest
-        ? 'Обращение завершено. Напишите ниже, чтобы начать новый разговор.'
-        : 'Напишите сообщение, чтобы начать разговор.'));
+      list.replaceChildren(node('p', 'support-chat__empty', supportNewConversation
+        ? 'Напишите первое сообщение, чтобы начать новое обращение.'
+        : 'Выберите открытый чат или напишите ниже, чтобы начать обращение.'));
       $('#support-operator').textContent = 'Команда SmartAvto';
-      $('#support-chat-status').textContent = latest
-        ? 'Обращение завершено · можно начать новое'
-        : 'Обычно отвечаем в течение рабочего дня';
-      watchedSupport = latest
-        ? { id: latest.id, lastMessageId: 0, status: latest.status, managerName: latest.manager_name || '' }
-        : { id: null, lastMessageId: 0, status: null, managerName: '' };
+      $('#support-chat-status').textContent = supportNewConversation
+        ? 'Новое обращение в поддержку' : 'Обычно отвечаем в течение рабочего дня';
+      watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
       return;
     }
     list.dataset.requestId = request.id;
@@ -822,19 +874,20 @@ async function loadSupport() {
     if (isConversationVisible(request.id)) {
       await callApi(`/requests/${request.id}/read`, { method: 'POST' });
     }
-    list.dataset.requestId = request.id;
     list.dataset.requestStatus = request.status;
     list.dataset.status = request.status;
     list.dataset.managerName = request.manager_name || '';
     const lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+    supportMessageIds.set(String(request.id), lastMessageId);
+    supportConversationStates.set(String(request.id), { status: request.status, managerName: request.manager_name || '' });
+    supportUnreadByRequest.delete(String(request.id));
+    updateSupportUnreadTotal();
+    renderSupportConversations(conversations, selectedSupportRequestId);
     list.dataset.lastMessageId = lastMessageId;
     watchedSupport = { id: request.id, lastMessageId, status: request.status, managerName: request.manager_name || '' };
     list.replaceChildren(renderThreadMessages(messages));
     $('#support-operator').textContent = request.manager_name || 'Команда SmartAvto';
-    const closed = ['done', 'rejected'].includes(request.status);
-    $('#support-chat-status').textContent = closed
-      ? 'Обращение завершено · можно начать новое'
-      : request.manager_name ? `На связи · ${labels.status[request.status] || 'в работе'}` : 'Оператор скоро подключится';
+    $('#support-chat-status').textContent = `${supportConversationTitle(request)} · ${labels.status[request.status] || 'Открыто'}`;
     list.scrollTop = list.scrollHeight;
   } catch (error) {
     list.replaceChildren(node('p', 'form-message', error.message));
@@ -914,84 +967,98 @@ async function refreshOpenThreads() {
     if (isStaff) {
       try { supportRequests = await callApi('/requests/mine'); } catch { supportRequests = []; }
     }
-    const supportHistory = supportRequests.filter(request => request.type === 'support');
-    const activeSupport = supportHistory.find(request => ['new', 'in_progress'].includes(request.status));
-    if (activeSupport) {
+    const supportHistory = supportRequests.filter(request => ['support', 'consultation', 'purchase'].includes(request.type));
+    const activeConversations = supportHistory.filter(request => ['new', 'in_progress'].includes(request.status));
+    supportConversations = activeConversations;
+    const activeIds = new Set(activeConversations.map(request => String(request.id)));
+    for (const id of supportUnreadByRequest.keys()) {
+      if (!activeIds.has(id)) supportUnreadByRequest.delete(id);
+    }
+    for (const id of supportMessageIds.keys()) {
+      if (!activeIds.has(id)) supportMessageIds.delete(id);
+    }
+    for (const id of supportConversationStates.keys()) {
+      if (!activeIds.has(id)) supportConversationStates.delete(id);
+    }
+    updateSupportUnreadTotal();
+    const previousConversation = supportHistory.find(request => String(request.id) === String(watchedSupport.id));
+    if (previousConversation && !['done', 'rejected'].includes(watchedSupport.status)
+      && ['done', 'rejected'].includes(previousConversation.status)) {
+      announce('Обращение завершено', `Чат №${previousConversation.id} перемещён в историю обращений.`, previousConversation.id);
+    }
+    if (!supportNewConversation && !activeConversations.some(request => String(request.id) === String(selectedSupportRequestId))) {
+      selectedSupportRequestId = activeConversations[0] ? String(activeConversations[0].id) : null;
+    }
+    renderSupportConversations(activeConversations, selectedSupportRequestId);
+    const supportList = $('#support-list');
+    const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
+      && !$('#support-panel')?.classList.contains('hidden');
+    for (const conversation of activeConversations) {
       try {
-        const messages = await callApi(`/requests/${activeSupport.id}/messages`);
-        if (isConversationVisible(activeSupport.id)) {
-          await callApi(`/requests/${activeSupport.id}/read`, { method: 'POST' });
+        const requestId = String(conversation.id);
+        const messages = await callApi(`/requests/${requestId}/messages`);
+        const visible = isConversationVisible(requestId);
+        if (visible) {
+          await callApi(`/requests/${requestId}/read`, { method: 'POST' });
         }
         const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
-        if (String(watchedSupport.id) !== String(activeSupport.id)) {
-          watchedSupport = { id: activeSupport.id, lastMessageId: latestId, status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+        const knownId = supportMessageIds.get(requestId);
+        if (knownId === undefined) {
+          supportMessageIds.set(requestId, latestId);
         } else {
-          const incoming = messages.filter(message => Number(message.id) > watchedSupport.lastMessageId
+          const incoming = messages.filter(message => Number(message.id) > knownId
             && Number(message.sender_user_id) !== Number(state.user.id));
-          if (incoming.length) {
+          if (incoming.length && !visible) {
             const latest = incoming[incoming.length - 1];
-            if (!isConversationVisible(activeSupport.id)) {
-              supportUnreadMessages += incoming.length;
-              updateSupportUnread();
-            }
-            announce(latest.sender_name || 'Новое сообщение', latest.message, activeSupport.id);
+            supportUnreadByRequest.set(requestId, (supportUnreadByRequest.get(requestId) || 0) + incoming.length);
+            updateSupportUnreadTotal();
+            announce(latest.sender_name || 'Новое сообщение', latest.message, requestId);
           }
-          if (watchedSupport.status !== activeSupport.status) {
-            announce('Статус обращения', labels.status[activeSupport.status] || activeSupport.status, activeSupport.id);
-          }
-          if (watchedSupport.managerName !== (activeSupport.manager_name || '') && activeSupport.manager_name) {
-            announce('Оператор подключился', activeSupport.manager_name, activeSupport.id);
-          }
-          watchedSupport = { id: activeSupport.id, lastMessageId: Math.max(latestId, watchedSupport.lastMessageId), status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+          supportMessageIds.set(requestId, Math.max(latestId, knownId));
         }
-        const list = $('#support-list');
-        const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
-          && !$('#support-panel')?.classList.contains('hidden');
-        if (supportTabOpen && String(list.dataset.requestId) !== String(activeSupport.id)) {
-          await loadSupport();
-        } else if (String(list.dataset.requestId) === String(activeSupport.id)) {
-          const wasNearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
-          $('.request-thread__messages', list)?.replaceWith(renderThreadMessages(messages));
-          list.dataset.lastMessageId = watchedSupport.lastMessageId;
-          list.dataset.requestStatus = activeSupport.status;
-          list.dataset.status = activeSupport.status;
-          list.dataset.managerName = activeSupport.manager_name || '';
-          $('#support-operator').textContent = activeSupport.manager_name || 'Команда SmartAvto';
-          $('#support-chat-status').textContent = activeSupport.manager_name
-            ? ['done', 'rejected'].includes(activeSupport.status)
-              ? 'Обращение завершено · можно начать новое'
-              : `На связи · ${labels.status[activeSupport.status] || 'в работе'}`
-            : 'Оператор скоро подключится';
-          if (wasNearBottom) list.scrollTop = list.scrollHeight;
+        const priorState = supportConversationStates.get(requestId);
+        if (priorState) {
+          if (priorState.status !== conversation.status) {
+            announce('Статус обращения', labels.status[conversation.status] || conversation.status, requestId);
+          }
+          if (priorState.managerName !== (conversation.manager_name || '') && conversation.manager_name) {
+            announce('Оператор подключился', conversation.manager_name, requestId);
+          }
+        }
+        supportConversationStates.set(requestId, { status: conversation.status, managerName: conversation.manager_name || '' });
+        if (String(watchedSupport.id) === requestId) {
+          watchedSupport = { id: conversation.id, lastMessageId: latestId, status: conversation.status, managerName: conversation.manager_name || '' };
+        }
+        if (String(supportList.dataset.requestId) === requestId) {
+          if (visible) supportUnreadByRequest.delete(requestId);
+          const wasNearBottom = supportList.scrollHeight - supportList.scrollTop - supportList.clientHeight < 48;
+          $('.request-thread__messages', supportList)?.replaceWith(renderThreadMessages(messages));
+          supportList.dataset.lastMessageId = latestId;
+          supportList.dataset.requestStatus = conversation.status;
+          supportList.dataset.status = conversation.status;
+          supportList.dataset.managerName = conversation.manager_name || '';
+          $('#support-operator').textContent = conversation.manager_name || 'Команда SmartAvto';
+          $('#support-chat-status').textContent = `${supportConversationTitle(conversation)} · ${labels.status[conversation.status] || 'Открыто'}`;
+          if (wasNearBottom) supportList.scrollTop = supportList.scrollHeight;
         }
       } catch {
       }
-    } else {
-      const latest = supportHistory[0];
-      if (latest && String(watchedSupport.id) === String(latest.id)
-        && !['done', 'rejected'].includes(watchedSupport.status)
-        && ['done', 'rejected'].includes(latest.status)) {
-        announce('Обращение завершено', 'Переписку можно продолжить в истории обращений или начать новую.', latest.id);
-      }
-      const list = $('#support-list');
-      const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
-        && !$('#support-panel')?.classList.contains('hidden');
-      if (supportTabOpen || String(list.dataset.requestId) === String(watchedSupport.id)) {
-        list.dataset.requestId = '';
-        list.dataset.requestStatus = '';
-        list.dataset.status = latest?.status || '';
-        list.dataset.lastMessageId = '0';
-        list.replaceChildren(node('p', 'support-chat__empty', latest
-          ? 'Обращение завершено. Напишите ниже, чтобы начать новый разговор.'
-          : 'Напишите сообщение, чтобы начать разговор.'));
-        $('#support-operator').textContent = 'Команда SmartAvto';
-        $('#support-chat-status').textContent = latest
-          ? 'Обращение завершено · можно начать новое'
-          : 'Обычно отвечаем в течение рабочего дня';
-      }
-      watchedSupport = latest
-        ? { id: latest.id, lastMessageId: 0, status: latest.status, managerName: latest.manager_name || '' }
-        : { id: null, lastMessageId: 0, status: null, managerName: '' };
+    }
+    updateSupportUnreadTotal();
+    renderSupportConversations(activeConversations, selectedSupportRequestId);
+    const activeSupport = activeConversations.find(request => String(request.id) === String(selectedSupportRequestId));
+    if (activeSupport && supportTabOpen && String(supportList.dataset.requestId) !== String(activeSupport.id) && !supportNewConversation) {
+      await loadSupport(activeSupport.id);
+    } else if (!activeSupport && !supportNewConversation
+      && (supportTabOpen || String(supportList.dataset.requestId) === String(watchedSupport.id))) {
+      supportList.dataset.requestId = '';
+      supportList.dataset.requestStatus = '';
+      supportList.dataset.status = '';
+      supportList.dataset.lastMessageId = '0';
+      supportList.replaceChildren(node('p', 'support-chat__empty', 'Открытых чатов пока нет. Напишите ниже, чтобы начать разговор.'));
+      $('#support-operator').textContent = 'Команда SmartAvto';
+      $('#support-chat-status').textContent = 'Обычно отвечаем в течение рабочего дня';
+      watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
     }
 
     if (!isStaff) return;
@@ -1531,15 +1598,39 @@ $('#support-form').addEventListener('submit', async event => {
   button.disabled = true;
   setMessage('#support-status');
   try {
-    await callApi('/requests/support', { method: 'POST', body: { message } });
+    let requestId = selectedSupportRequestId;
+    if (requestId && !supportNewConversation) {
+      await callApi(`/requests/${requestId}/messages`, { method: 'POST', body: { message } });
+    } else {
+      const created = await callApi('/requests/support', {
+        method: 'POST', body: { message, new_conversation: true },
+      });
+      requestId = created.id;
+    }
     form.reset();
-    await loadSupport();
+    supportNewConversation = false;
+    selectedSupportRequestId = String(requestId || '') || null;
+    await loadSupport(selectedSupportRequestId);
     showToast('Сообщение отправлено в поддержку');
   } catch (error) {
     setMessage('#support-status', error.message);
   } finally {
     button.disabled = false;
   }
+});
+$('#support-new-chat').addEventListener('click', () => {
+  supportNewConversation = true;
+  selectedSupportRequestId = null;
+  renderSupportConversations(supportConversations, null);
+  const list = $('#support-list');
+  list.dataset.requestId = '';
+  list.dataset.requestStatus = '';
+  list.dataset.status = '';
+  list.dataset.lastMessageId = '0';
+  list.replaceChildren(node('p', 'support-chat__empty', 'Напишите первое сообщение, чтобы начать новое обращение.'));
+  $('#support-operator').textContent = 'Команда SmartAvto';
+  $('#support-chat-status').textContent = 'Новое обращение в поддержку';
+  $('#support-message').focus();
 });
 $('#support-notifications').addEventListener('click', enableSupportNotifications);
 $('#staff-notifications').addEventListener('click', enableSupportNotifications);

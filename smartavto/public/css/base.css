@@ -29,7 +29,7 @@ a { color: inherit; }
 .hidden { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-.site-header { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 32px; height: 82px; padding: 0 clamp(22px, 5vw, 82px); background: var(--paper); border-bottom: 1px solid #f0f1f2; }
+.site-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 32px; height: 82px; padding: 0 clamp(22px, 5vw, 82px); background: var(--paper); border-bottom: 1px solid #f0f1f2; }
 .brand-mark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 800 20px/1 'Manrope', 'Segoe UI', sans-serif; letter-spacing: -.7px; white-space: nowrap; }
 .brand-mark > span:last-child > span { color: var(--accent); }
 .brand-mark__icon { display: grid; place-items: center; width: 34px; height: 34px; background: var(--accent); color: white; font: 800 20px/1 'Manrope', sans-serif; border-radius: 10px 3px 10px 3px; }
@@ -140,6 +140,8 @@ a { color: inherit; }
 .consult-banner .button { position: relative; z-index: 1; min-height: 47px; white-space: nowrap; font-size: 10px; }
 .site-footer { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px 30px; max-width: 1240px; margin: 0 auto; padding: 27px 28px 22px; border-top: 1px solid var(--line); }
 .brand-mark--footer { font-size: 15px; }
+.site-footer .brand-mark { color: var(--ink); }
+.site-footer .brand-mark > span:last-child > span { color: var(--accent-dark); }
 .brand-mark--footer .brand-mark__icon { width: 29px; height: 29px; font-size: 16px; }
 .site-footer p, .site-footer > a:not(.brand-mark) { margin: 0; color: var(--muted); font-size: 10px; text-decoration: none; }
 .site-footer > small { grid-column: 1 / -1; color: #a0a6af; font-size: 9px; }
@@ -718,7 +720,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hero__visual {
   position: absolute;
   z-index: 0;
-  inset: 0;
+  inset: -1px;
   width: auto;
   height: auto;
   min-height: 100%;
@@ -730,7 +732,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     linear-gradient(90deg, rgb(35 19 26 / 72%) 0%, rgb(35 19 26 / 62%) 24%, rgb(35 19 26 / 40%) 42%, rgb(35 19 26 / 12%) 64%, transparent 78%),
     linear-gradient(0deg, rgb(35 19 26 / 20%), transparent 42%);
 }
-.hero__image { object-position: center 55%; }
+.hero__image { display: block; object-position: center 55%; }
 .hero__content {
   position: relative;
   z-index: 2;
@@ -769,7 +771,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 780px) {
   .hero { display: block; min-height: 590px; }
   .hero__content { width: calc(100% - 40px); min-height: 590px; padding: 52px 8px 72px; }
-  .hero__visual { position: absolute; inset: 0; width: 100%; height: auto; min-height: 100%; opacity: 1; }
+  .hero__visual { position: absolute; inset: -1px; width: auto; height: auto; min-height: 100%; opacity: 1; }
   .hero__visual::after {
     background:
       linear-gradient(90deg, rgb(35 19 26 / 80%) 0%, rgb(35 19 26 / 63%) 40%, rgb(35 19 26 / 35%) 75%, rgb(35 19 26 / 24%) 100%),
@@ -804,6 +806,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: #fff;
   box-shadow: 0 8px 24px rgb(48 32 39 / 6%);
 }
+.support-chat__layout { display: grid; grid-template-columns: minmax(185px, 225px) minmax(0, 1fr); min-width: 0; }
+.support-chat__sidebar { min-width: 0; padding: 12px 9px; border-right: 1px solid var(--line); background: var(--surface); }
+.support-chat__sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 9px; color: var(--ink); font-size: 11px; font-weight: 700; }
+.support-chat__count { display: grid; min-width: 21px; height: 21px; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--wash); color: var(--muted); font-size: 10px; }
+.support-chat__conversations { display: grid; gap: 5px; }
+.support-chat__new { width: 100%; min-height: 32px; margin: 0 0 7px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--accent-dark); font-size: 10px; font-weight: 700; text-align: left; }
+.support-chat__new:hover { background: var(--wash); }
+.support-chat__conversation { display: grid; width: 100%; gap: 4px; padding: 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--ink); text-align: left; }
+.support-chat__conversation:hover { background: var(--wash); }
+.support-chat__conversation.is-active { border-color: var(--line); background: var(--wash); }
+.support-chat__conversation strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.support-chat__conversation span { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.support-chat__empty-list { margin: 6px 4px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.support-chat__main { min-width: 0; }
 .support-chat__header {
   display: flex;
   align-items: center;
@@ -839,6 +855,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .toast { max-width: min(360px, calc(100vw - 32px)); padding: 12px 15px; border-radius: 10px; font-size: 13px; }
 
 @media (max-width: 520px) {
+  .support-chat__layout { grid-template-columns: minmax(0, 1fr); }
+  .support-chat__sidebar { padding: 9px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .support-chat__conversations { display: flex; overflow-x: auto; padding-bottom: 2px; }
+  .support-chat__conversation { flex: 0 0 min(170px, 55vw); }
   .support-chat__header { align-items: flex-start; padding: 11px; }
   .support-notification { max-width: 100%; font-size: 10px; }
   .support-chat__messages { min-height: 190px; max-height: 48vh; padding: 12px 10px; }
