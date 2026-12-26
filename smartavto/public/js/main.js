@@ -1501,7 +1501,7 @@ async function boot() {
     if (response.ok) photoCredits = await response.json();
   } catch {
   }
-  const heroCredit = photoCredit('/img/cars/vehicle-02.webp');
+  const heroCredit = photoCredit('/img/hero-r8-4k.jpg');
   if (heroCredit) $('#hero-photo-credit')?.append(heroCredit);
   syncNotificationButton();
   if (state.token) {
