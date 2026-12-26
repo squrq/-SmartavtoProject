@@ -843,3 +843,79 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .car-detail__actions { grid-template-columns: 1fr; }
   .car-detail__actions .button { width: 100%; }
 }
+
+:root {
+  color-scheme: dark;
+  --ink: #f1e9ec;
+  --ink-soft: #ddd0d5;
+  --muted: #ac9da4;
+  --line: #4b3941;
+  --paper: #21171d;
+  --wash: #2b2027;
+  --surface: #30232b;
+  --surface-raised: #392a33;
+  --surface-inset: #261b21;
+  --accent: #ad3858;
+  --accent-dark: #e8a6b5;
+  --night: #271820;
+  --shadow: 0 18px 45px rgb(0 0 0 / 30%);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ink: #21191c;
+  --ink-soft: #362b2f;
+  --muted: #746a6c;
+  --line: #e5dcdf;
+  --paper: #f7f4f1;
+  --wash: #efe9e7;
+  --surface: #fff;
+  --surface-raised: #fff;
+  --surface-inset: #f4efed;
+  --accent: #8d1d3c;
+  --accent-dark: #71172f;
+  --night: #302027;
+  --shadow: 0 16px 38px rgb(48 32 39 / 12%);
+}
+
+body { background: var(--paper); color: var(--ink); }
+.site-header { background: var(--night); border-bottom-color: var(--line); }
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding-inline: 11px; border-color: rgb(255 255 255 / 30%); color: #fff !important; font-size: 12px; }
+.theme-toggle:hover { border-color: #e8a6b5; color: #fff !important; }
+.theme-toggle__icon { font-size: 16px; line-height: 1; }
+.filters, .user-result-row, .user-detail, .empty-state { background: var(--wash); border-color: var(--line); }
+.filters label { background: var(--surface); border-color: var(--line); }
+.filters label, .car-card, .dialog, .dialog__close, .compact-select select, .request-card,
+.request-thread__message, .support-chat, .support-chat__header, .support-notification,
+.user-request-row, .user-result__actions select, .user-edit-form input,
+.user-detail__actions input, .user-detail__actions select, .spec-row button,
+.request-vehicle-share { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.field label, .user-lookup > label { color: var(--ink-soft); }
+.field input, .field select, .field textarea, .user-lookup input,
+.queue-actions select, .request-card__controls select { background: var(--surface-raised); border-color: var(--line); color: var(--ink); }
+.request-thread, .support-chat__messages, .support-form textarea { background: var(--surface-inset); border-color: var(--line); color: var(--ink); }
+.request-thread__form textarea, .spec-row input { background: var(--surface-raised); border-color: var(--line); color: var(--ink); }
+.request-thread__message p, .car-detail__description, .car-card__facts { color: var(--ink-soft); }
+.request-thread__message.is-own, .support-chat__messages .request-thread__message.is-own { background: var(--accent); border-color: var(--accent); }
+.request-thread__message.is-own p, .request-thread__message.is-own time { color: #fff; }
+.request-thread__message.is-own strong { color: #f6dce4; }
+.car-card__facts span { background: var(--wash); color: var(--ink-soft); }
+.car-card__price, .benefit__counter strong { color: var(--accent-dark); }
+.car-card__bottom, .support-chat__header { border-color: var(--line); }
+.car-card__badge { background: var(--surface-raised); color: var(--ink); }
+.car-card__badge--new { background: rgb(72 148 108 / 18%); color: #9dd8b4; }
+:root[data-theme="light"] .car-card__badge--new { background: #f5e5e9; color: var(--accent-dark); }
+.support-chat__messages .request-thread__message { background: var(--surface); }
+.support-chat__messages .request-thread__message.is-own { background: var(--accent); }
+.support-notification:hover { border-color: var(--accent-dark); color: var(--accent-dark); }
+.car-detail__main-image, .car-detail__thumb { background: var(--surface-inset); color: var(--muted); }
+.avatar { background: var(--surface-raised); color: var(--accent-dark); }
+.button--danger { background: var(--surface); color: #e39b94; border-color: #80534f; }
+.button--danger:hover { background: rgb(141 57 55 / 20%); }
+.spec-row button { color: #e39b94; }
+.site-nav a[aria-current="page"]::after { background: #e8a6b5; }
+
+@media (max-width: 780px) {
+  .theme-toggle { width: 38px; padding-inline: 0; }
+  .theme-toggle__label { display: none; }
+}
