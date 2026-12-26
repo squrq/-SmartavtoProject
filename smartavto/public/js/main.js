@@ -83,6 +83,7 @@ function paintAvatar(container, user) {
 
 function refreshAvatars() {
   const header = $('#header-account');
+  $('#nav-cabinet')?.classList.toggle('hidden', Boolean(state.user));
   header.classList.toggle('hidden', !state.user);
   if (!state.user) return;
   header.classList.add('avatar');
@@ -1087,7 +1088,13 @@ async function uploadCarPhotos() {
       body: data,
     });
     const result = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(result?.message || 'Не удалось загрузить фотографии');
+    if (!response.ok) {
+      const error = new Error(result?.message || `Не удалось загрузить фотографии (HTTP ${response.status})`);
+      error.status = response.status;
+      error.code = result?.code;
+      error.details = result?.errors;
+      throw error;
+    }
     pending.forEach((photo, index) => { photo.url = result.urls[index]; delete photo.file; delete photo.preview; });
   }
   return carPhotos.map(photo => photo.url);
@@ -1184,17 +1191,24 @@ async function submitCar(event) {
   const id = form.elements.namedItem('id').value;
   const button = $('button[type="submit"]', form);
   const message = $('#car-form-message');
+  let step = 'Проверка данных';
   button.disabled = true;
   message.textContent = '';
   try {
     const body = carFormBody();
+    step = 'Загрузка фотографий';
     body.images = await uploadCarPhotos();
+    step = 'Сохранение карточки';
     await callApi(id ? `/cars/${id}` : '/cars', { method: id ? 'PUT' : 'POST', body });
     $('#car-editor-dialog').close();
     showToast(id ? 'Карточка автомобиля обновлена' : 'Автомобиль добавлен в каталог');
     await Promise.all([loadAdminCars(), loadCars()]);
   } catch (error) {
-    message.textContent = error.message;
+    const details = error.details?.map(item => item.message).filter(Boolean).join(' ');
+    const responseCode = error.status
+      ? ` (HTTP ${error.status}${error.code ? `, ${error.code}` : ''})`
+      : '';
+    message.textContent = `${step}: ${details || error.message}${responseCode}`;
   } finally {
     button.disabled = false;
   }
