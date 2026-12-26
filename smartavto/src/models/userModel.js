@@ -1,18 +1,24 @@
 const db = require('../config/db');
 
+const AVATAR_URL = `(SELECT '/api/users/' || avatar.user_id::text || '/avatar?v=' ||
+                           floor(EXTRACT(EPOCH FROM avatar.updated_at) * 1000)::bigint::text
+                    FROM user_avatars avatar WHERE avatar.user_id = users.id) AS avatar_url`;
+
 const findByEmail = async (email) =>
-  (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows[0];
+  (await db.query(`SELECT users.*, ${AVATAR_URL} FROM users WHERE users.email = $1`, [email])).rows[0];
 
 const findByLogin = async (identifier) => {
   const value = String(identifier).trim();
   if (value.includes('@')) return findByEmail(value.toLowerCase());
   const phone = value.replace(/\D/g, '');
-  return (await db.query('SELECT * FROM users WHERE phone = $1', [phone])).rows[0];
+  return (await db.query(
+    `SELECT users.*, ${AVATAR_URL} FROM users WHERE users.phone = $1`, [phone])).rows[0];
 };
 
 const findById = async (id) =>
   (await db.query(
-    'SELECT id, full_name, email, phone, role, is_blocked, created_at FROM users WHERE id = $1', [id])).rows[0];
+    `SELECT id, full_name, email, phone, role, is_blocked, created_at, ${AVATAR_URL}
+     FROM users WHERE users.id = $1`, [id])).rows[0];
 
 const findByPhone = async (phone) =>
   (await db.query(
@@ -48,15 +54,15 @@ const create = async ({ full_name, email, phone, password_hash, role = 'user' })
   (await db.query(
     `INSERT INTO users (full_name, email, phone, password_hash, role)
      VALUES ($1,$2,$3,$4,$5)
-     RETURNING id, full_name, email, phone, role, created_at`,
+     RETURNING id, full_name, email, phone, role, created_at, NULL::text AS avatar_url`,
     [full_name, email, phone, password_hash, role])).rows[0];
 
-const updateProfile = async (id, { full_name, email, phone }) =>
-  (await db.query(
+const updateProfile = async (id, { full_name, email, phone }) => {
+  const updated = (await db.query(
     `UPDATE users SET full_name = $1, email = $2, phone = $3
-     WHERE id = $4
-     RETURNING id, full_name, email, phone, role, created_at`,
-    [full_name, email, phone, id])).rows[0];
+     WHERE id = $4 RETURNING id`, [full_name, email, phone, id])).rows[0];
+  return updated ? findById(updated.id) : null;
+};
 
 async function updateRole(id, role, actorId) {
   const client = await db.pool.connect();

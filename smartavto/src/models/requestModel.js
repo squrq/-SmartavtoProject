@@ -92,7 +92,10 @@ const assignOperator = async (id, operatorId) => {
 const findMessages = async (id) =>
   (await db.query(
     `SELECT m.id, m.request_id, m.sender_user_id, m.message, m.created_at,
-            u.full_name AS sender_name, u.role AS sender_role
+            u.full_name AS sender_name, u.role AS sender_role,
+            (SELECT '/api/users/' || avatar.user_id::text || '/avatar?v=' ||
+                    floor(EXTRACT(EPOCH FROM avatar.updated_at) * 1000)::bigint::text
+             FROM user_avatars avatar WHERE avatar.user_id = u.id) AS sender_avatar
      FROM request_messages m
      LEFT JOIN users u ON u.id = m.sender_user_id
      WHERE m.request_id = $1 ORDER BY m.created_at ASC, m.id ASC`, [id])).rows;

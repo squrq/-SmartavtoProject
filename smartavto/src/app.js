@@ -73,6 +73,7 @@ app.get('/api/health', healthController.health);
 app.get('/api/ready', healthController.ready);
 
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/car-photos', require('./routes/carPhotoRoutes'));
 app.use('/api/cars', require('./routes/carRoutes'));
