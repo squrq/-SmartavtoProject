@@ -82,7 +82,8 @@ exports.car = [
   body('model').isString().withMessage('Модель должна быть текстом').bail()
     .trim().isLength({ min: 1, max: 80 }),
   body('year').isInt({ min: 1990, max: 2100 }).toInt(),
-  body('price').isFloat({ gt: 0 }).toFloat(),
+  body('price').isFloat({ gt: 0, max: 9999999999 })
+    .withMessage('Цена должна быть больше 0 и не превышать 9 999 999 999 ₸').toFloat(),
   body('engine_volume').optional({ nullable: true }).isFloat({ min: 0, max: 10 }).toFloat(),
   body('horsepower').optional({ nullable: true }).isInt({ min: 1, max: 3000 }).toInt(),
   body('fuel').isString().isIn(['petrol', 'diesel', 'hybrid', 'electric']),
