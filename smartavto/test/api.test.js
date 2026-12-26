@@ -16,6 +16,7 @@ const { pool } = require('../src/config/db');
 const Car = require('../src/models/carModel');
 const User = require('../src/models/userModel');
 const Request = require('../src/models/requestModel');
+const UserAvatar = require('../src/models/userAvatarModel');
 
 let server;
 let baseUrl;
@@ -481,6 +482,77 @@ test('protected admin routes reject missing and invalid JWTs', async () => {
     headers: { Authorization: 'Bearer not-a-valid-token' },
   });
   assert.equal(invalid.status, 401);
+});
+
+test('avatar upload, display, and removal use authenticated API routes', async () => {
+  const originals = {
+    findById: User.findById,
+    save: UserAvatar.save,
+    findByUserId: UserAvatar.findByUserId,
+    remove: UserAvatar.remove,
+  };
+  const avatarBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  let saved;
+  let removedUserId;
+  User.findById = async (id) => ({
+    id: Number(id), role: 'user', is_blocked: false,
+    full_name: 'Айжан', avatar_url: '/api/users/8/avatar?v=123',
+  });
+  UserAvatar.save = async (id, avatar) => { saved = { id, ...avatar }; };
+  UserAvatar.findByUserId = async (id) => Number(id) === 8
+    ? { content_type: 'image/png', content: avatarBytes } : null;
+  UserAvatar.remove = async (id) => { removedUserId = id; return true; };
+  try {
+    const unauthorized = await fetch(`${baseUrl}/api/auth/me/avatar`, { method: 'DELETE' });
+    assert.equal(unauthorized.status, 401);
+
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const form = new FormData();
+    form.append('avatar', new Blob([avatarBytes], { type: 'image/png' }), 'avatar.png');
+    const uploaded = await fetch(`${baseUrl}/api/auth/me/avatar`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form,
+    });
+    assert.equal(uploaded.status, 200);
+    assert.equal((await uploaded.json()).user.avatar_url, '/api/users/8/avatar?v=123');
+    assert.equal(saved.id, 8);
+    assert.equal(saved.contentType, 'image/png');
+    assert.deepEqual(saved.content, avatarBytes);
+
+    const displayed = await fetch(`${baseUrl}/api/users/8/avatar`);
+    assert.equal(displayed.status, 200);
+    assert.equal(displayed.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await displayed.arrayBuffer()), avatarBytes);
+
+    const removed = await fetch(`${baseUrl}/api/auth/me/avatar`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(removed.status, 200);
+    assert.equal(removedUserId, 8);
+  } finally {
+    Object.assign(User, { findById: originals.findById });
+    Object.assign(UserAvatar, originals);
+  }
+});
+
+test('avatar upload rejects a file whose bytes do not match its image type', async () => {
+  const originals = { findById: User.findById, save: UserAvatar.save };
+  User.findById = async () => ({ id: 8, role: 'user', is_blocked: false });
+  let saved = false;
+  UserAvatar.save = async () => { saved = true; };
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const form = new FormData();
+    form.append('avatar', new Blob(['not an image'], { type: 'image/png' }), 'avatar.png');
+    const response = await fetch(`${baseUrl}/api/auth/me/avatar`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form,
+    });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, 'BAD_REQUEST');
+    assert.equal(saved, false);
+  } finally {
+    User.findById = originals.findById;
+    UserAvatar.save = originals.save;
+  }
 });
 
 test('inverted price ranges return a validation error', async () => {

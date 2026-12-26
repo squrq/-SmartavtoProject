@@ -1,6 +1,6 @@
 # ER-диаграмма SmartAvto
 
-Схема отражает структуру PostgreSQL после миграций `001`–`003`. Таблица `users` содержит три роли (`user`, `operator`, `admin`); отдельные таблицы для ролей не нужны.
+Схема отражает актуальную структуру PostgreSQL. Таблица `users` содержит три роли (`user`, `operator`, `admin`); отдельные таблицы для ролей не нужны. Фото профиля хранится отдельно от пользовательских данных.
 
 ```mermaid
 erDiagram
@@ -13,6 +13,7 @@ erDiagram
     USERS o|--o{ REQUESTS : "назначенный оператор"
     REQUESTS ||--o{ REQUEST_MESSAGES : "переписка"
     USERS o|--o{ REQUEST_MESSAGES : "автор сообщения"
+    USERS ||--o| USER_AVATARS : "фото профиля"
 
     BRANDS {
         int id PK
@@ -53,6 +54,12 @@ erDiagram
         string phone UK
         string password_hash
         string role
+    }
+    USER_AVATARS {
+        int user_id PK, FK
+        string content_type
+        bytes content
+        datetime updated_at
     }
     REQUESTS {
         int id PK
