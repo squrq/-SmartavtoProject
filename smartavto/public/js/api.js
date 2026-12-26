@@ -12,7 +12,13 @@ export async function api(path, { method = 'GET', body, token } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = res.status === 204 ? null : await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.message || `Ошибка сервера (${res.status})`);
+    if (!res.ok) {
+      const error = new Error(data?.message || `Ошибка сервера (${res.status})`);
+      error.status = res.status;
+      error.code = data?.code;
+      error.details = data?.errors;
+      throw error;
+    }
     return data;
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('Сервер не отвечает. Попробуйте позже.');
