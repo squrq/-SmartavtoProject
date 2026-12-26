@@ -117,23 +117,32 @@
       <p class="panel-message" id="my-requests-status" role="status"></p>
       <div class="request-list" id="my-request-list"></div>
     </section>
-    <section class="dashboard-panel hidden" id="support-panel" aria-label="Поддержка">
-      <div class="panel-heading"><div><h3>Поддержка</h3><p>Ответы команды появятся здесь. Можно закрыть вкладку и вернуться позже.</p></div></div>
+    <section class="dashboard-panel hidden" id="support-panel" aria-label="Открытые чаты">
+      <div class="panel-heading"><div><h3>Открытые чаты</h3><p>Переключайтесь между консультациями, покупками и обращениями в поддержку.</p></div></div>
       <div class="support-chat">
-        <div class="support-chat__header">
-          <div class="support-chat__identity">
-            <span class="support-chat__avatar" aria-hidden="true">S</span>
-            <div><strong id="support-operator">Команда SmartAvto</strong><span id="support-chat-status">Ответ появится в этой переписке</span></div>
+        <div class="support-chat__layout">
+          <aside class="support-chat__sidebar" aria-label="Список открытых чатов">
+            <div class="support-chat__sidebar-heading"><span>Все открытые</span><span class="support-chat__count" id="support-conversation-count">0</span></div>
+            <button class="support-chat__new" id="support-new-chat" type="button">+ Новое обращение</button>
+            <div class="support-chat__conversations" id="support-conversations"></div>
+          </aside>
+          <div class="support-chat__main">
+            <div class="support-chat__header">
+              <div class="support-chat__identity">
+                <span class="support-chat__avatar" aria-hidden="true">S</span>
+                <div><strong id="support-operator">Команда SmartAvto</strong><span id="support-chat-status">Ответ появится в этой переписке</span></div>
+              </div>
+              <button class="support-notification" id="support-notifications" type="button" aria-pressed="false">Включить уведомления</button>
+            </div>
+            <div class="request-thread support-chat__messages" id="support-list" aria-live="polite" aria-label="Переписка с поддержкой"></div>
+            <form class="support-form" id="support-form">
+              <label class="sr-only" for="support-message">Сообщение в выбранном чате</label>
+              <textarea id="support-message" required maxlength="2000" rows="1" placeholder="Напишите сообщение…"></textarea>
+              <p class="form-message" id="support-status" role="status"></p>
+              <button class="button button--accent" type="submit">Отправить</button>
+            </form>
           </div>
-          <button class="support-notification" id="support-notifications" type="button" aria-pressed="false">Включить уведомления</button>
         </div>
-        <div class="request-thread support-chat__messages" id="support-list" aria-live="polite" aria-label="Переписка с поддержкой"></div>
-        <form class="support-form" id="support-form">
-          <label class="sr-only" for="support-message">Сообщение команде поддержки</label>
-          <textarea id="support-message" required maxlength="2000" rows="1" placeholder="Напишите сообщение…"></textarea>
-          <p class="form-message" id="support-status" role="status"></p>
-          <button class="button button--accent" type="submit">Отправить</button>
-        </form>
       </div>
     </section>
     <section class="dashboard-panel" id="requests-panel" aria-label="Обращения">

@@ -11,7 +11,7 @@ exports.create = asyncHandler(async (req, res) => {
 });
 
 exports.openSupport = asyncHandler(async (req, res) => {
-  const created = await Request.openSupport(req.user, req.body.message);
+  const created = await Request.openSupport(req.user, req.body.message, req.body.new_conversation === true);
   res.status(201).json(created);
 });
 

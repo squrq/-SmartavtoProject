@@ -29,15 +29,18 @@ const findAll = async (status, userId = null) => {
 const findById = async (id) =>
   (await db.query('SELECT id, user_id, assigned_operator_id, status FROM requests WHERE id = $1', [id])).rows[0];
 
-async function openSupport(user, message) {
+async function openSupport(user, message, newConversation = false) {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock($1, $2)', [347202, user.id]);
-    let request = (await client.query(
-      `SELECT * FROM requests
-       WHERE user_id = $1 AND type = 'support' AND status IN ('new', 'in_progress')
-       ORDER BY id DESC LIMIT 1`, [user.id])).rows[0];
+    let request = null;
+    if (!newConversation) {
+      request = (await client.query(
+        `SELECT * FROM requests
+         WHERE user_id = $1 AND type = 'support' AND status IN ('new', 'in_progress')
+         ORDER BY id DESC LIMIT 1`, [user.id])).rows[0];
+    }
     if (!request) {
       request = (await client.query(
         `INSERT INTO requests (user_id, name, phone, email, type)

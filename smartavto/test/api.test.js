@@ -144,12 +144,13 @@ test('purchase requests require a signed-in customer and a car', async () => {
   assert.match((await response.json()).message, /войдите в аккаунт и выберите автомобиль/i);
 });
 
-test('signed-in customers can open a support conversation', async () => {
+test('signed-in customers can open an additional support conversation', async () => {
   const originals = { findById: User.findById, openSupport: Request.openSupport };
   User.findById = async () => ({ id: 8, role: 'user', full_name: 'Айжан', phone: '77001234567', email: 'aizhan@example.kz' });
-  Request.openSupport = async (user, message) => {
+  Request.openSupport = async (user, message, newConversation) => {
     assert.equal(user.id, 8);
     assert.equal(message, 'Помогите с заявкой');
+    assert.equal(newConversation, true);
     return { id: 42, user_id: user.id, type: 'support' };
   };
   try {
@@ -157,13 +158,41 @@ test('signed-in customers can open a support conversation', async () => {
     const response = await fetch(`${baseUrl}/api/requests/support`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: 'Помогите с заявкой' }),
+      body: JSON.stringify({ message: 'Помогите с заявкой', new_conversation: true }),
     });
     assert.equal(response.status, 201);
     assert.equal((await response.json()).type, 'support');
   } finally {
     User.findById = originals.findById;
     Request.openSupport = originals.openSupport;
+  }
+});
+
+test('registration preserves plus tags and dots in email addresses', async () => {
+  const originals = { findByEmail: User.findByEmail, findByPhone: User.findByPhone, create: User.create };
+  User.findByEmail = async (email) => {
+    assert.equal(email, 'first.last+sales@gmail.com');
+    return null;
+  };
+  User.findByPhone = async () => [];
+  User.create = async (user) => ({ id: 19, ...user, role: 'user' });
+  try {
+    const response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: 'Айжан Садыкова',
+        email: 'first.last+sales@gmail.com',
+        phone: '77001112233',
+        password: 'Smartavto123',
+      }),
+    });
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).user.email, 'first.last+sales@gmail.com');
+  } finally {
+    User.findByEmail = originals.findByEmail;
+    User.findByPhone = originals.findByPhone;
+    User.create = originals.create;
   }
 });
 
