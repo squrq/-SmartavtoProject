@@ -50,7 +50,7 @@ a { color: inherit; }
 .button--quiet:hover { border-color: var(--accent); color: var(--accent-dark); }
 .button--outline { min-height: 48px; background: rgb(17 26 40 / 26%); color: white; border-color: rgb(255 255 255 / 55%); backdrop-filter: blur(8px); }
 .button--outline:hover { background: white; color: var(--ink); }
-.button--light { background: white; color: var(--ink); }
+.button--light { background: white; color: var(--night); }
 .button--light:hover { background: #fce6e7; }
 .button--wide { width: 100%; }
 
