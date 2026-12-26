@@ -21,6 +21,7 @@ async function loadCurrentUser(req, token) {
   if (!Number.isInteger(id) || id < 1) throw new HttpError(401, 'Токен недействителен или истёк');
   const user = await User.findById(id);
   if (!user) throw new HttpError(401, 'Учётная запись не найдена');
+  if (user.is_blocked) throw new HttpError(403, 'Учётная запись заблокирована. Обратитесь к администратору.');
   req.user = user;
 }
 
