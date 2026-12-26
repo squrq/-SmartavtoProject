@@ -661,16 +661,28 @@ function renderThreadMessages(messages) {
     const avatar = node('span', 'avatar avatar--small');
     paintAvatar(avatar, { full_name: sender, avatar_url: message.sender_avatar });
     identity.append(avatar, node('strong', '', `${sender}${role ? ` · ${role}` : ''}`));
-    item.append(identity, node('p', '', message.message), node('time', '', formatDate(message.created_at)));
+    const metadata = node('div', 'request-thread__message-meta');
+    metadata.append(node('time', '', formatDate(message.created_at)));
+    if (own) {
+      const receipt = node('span', `request-thread__receipt${message.read_at ? ' is-read' : ''}`, message.read_at ? '✓✓' : '✓');
+      receipt.setAttribute('aria-label', message.read_at ? 'Прочитано' : 'Отправлено');
+      receipt.title = message.read_at ? 'Прочитано' : 'Отправлено';
+      metadata.append(receipt);
+    }
+    item.append(identity, node('p', '', message.message), metadata);
     list.append(item);
   }
   return list;
 }
 
 async function loadRequestThread(request, container) {
+  container.dataset.requestId = request.id;
   container.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
   try {
     const messages = await callApi(`/requests/${request.id}/messages`);
+    if (isConversationVisible(request.id)) {
+      await callApi(`/requests/${request.id}/read`, { method: 'POST' });
+    }
     container.replaceChildren();
     container.dataset.status = request.status;
     container.dataset.managerName = request.manager_name || '';
@@ -760,7 +772,8 @@ async function loadMyRequests() {
   const status = $('#my-requests-status');
   status.textContent = 'Загружаем обращения…';
   try {
-    const requests = (await callApi('/requests/mine')).filter(request => request.type !== 'support');
+    const requests = (await callApi('/requests/mine')).filter(request => request.type !== 'support'
+      || ['done', 'rejected'].includes(request.status));
     const list = $('#my-request-list');
     list.replaceChildren();
     status.textContent = requests.length ? `Мои обращения: ${requests.length}` : 'Пока обращений нет. Вы можете записаться на консультацию.';
@@ -785,17 +798,30 @@ async function loadSupport() {
   try {
     const requests = (await callApi('/requests/mine')).filter(request => request.type === 'support');
     const active = requests.find(request => ['new', 'in_progress'].includes(request.status));
-    const request = active || requests[0];
+    const request = active;
     if (!request) {
+      const latest = requests[0];
       list.dataset.requestId = '';
       list.dataset.requestStatus = '';
-      list.replaceChildren(node('p', 'support-chat__empty', 'Напишите сообщение, чтобы начать разговор.'));
+      list.dataset.status = latest?.status || '';
+      list.dataset.lastMessageId = '0';
+      list.replaceChildren(node('p', 'support-chat__empty', latest
+        ? 'Обращение завершено. Напишите ниже, чтобы начать новый разговор.'
+        : 'Напишите сообщение, чтобы начать разговор.'));
       $('#support-operator').textContent = 'Команда SmartAvto';
-      $('#support-chat-status').textContent = 'Обычно отвечаем в течение рабочего дня';
-      watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+      $('#support-chat-status').textContent = latest
+        ? 'Обращение завершено · можно начать новое'
+        : 'Обычно отвечаем в течение рабочего дня';
+      watchedSupport = latest
+        ? { id: latest.id, lastMessageId: 0, status: latest.status, managerName: latest.manager_name || '' }
+        : { id: null, lastMessageId: 0, status: null, managerName: '' };
       return;
     }
+    list.dataset.requestId = request.id;
     const messages = await callApi(`/requests/${request.id}/messages`);
+    if (isConversationVisible(request.id)) {
+      await callApi(`/requests/${request.id}/read`, { method: 'POST' });
+    }
     list.dataset.requestId = request.id;
     list.dataset.requestStatus = request.status;
     list.dataset.status = request.status;
@@ -836,6 +862,9 @@ async function refreshOpenThreads() {
         const requestId = thread.dataset.requestId;
         const request = requestsById.get(String(requestId));
         const messages = await callApi(`/requests/${requestId}/messages`);
+        if (isConversationVisible(requestId)) {
+          await callApi(`/requests/${requestId}/read`, { method: 'POST' });
+        }
         $('.request-thread__messages', thread)?.replaceWith(renderThreadMessages(messages));
         const lastMessageId = Number(thread.dataset.lastMessageId || 0);
         const incoming = messages.filter(message => Number(message.id) > lastMessageId
@@ -885,11 +914,14 @@ async function refreshOpenThreads() {
     if (isStaff) {
       try { supportRequests = await callApi('/requests/mine'); } catch { supportRequests = []; }
     }
-    const activeSupport = supportRequests.find(request => request.type === 'support' && ['new', 'in_progress'].includes(request.status))
-      || supportRequests.find(request => request.type === 'support');
+    const supportHistory = supportRequests.filter(request => request.type === 'support');
+    const activeSupport = supportHistory.find(request => ['new', 'in_progress'].includes(request.status));
     if (activeSupport) {
       try {
         const messages = await callApi(`/requests/${activeSupport.id}/messages`);
+        if (isConversationVisible(activeSupport.id)) {
+          await callApi(`/requests/${activeSupport.id}/read`, { method: 'POST' });
+        }
         const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
         if (String(watchedSupport.id) !== String(activeSupport.id)) {
           watchedSupport = { id: activeSupport.id, lastMessageId: latestId, status: activeSupport.status, managerName: activeSupport.manager_name || '' };
@@ -934,6 +966,32 @@ async function refreshOpenThreads() {
         }
       } catch {
       }
+    } else {
+      const latest = supportHistory[0];
+      if (latest && String(watchedSupport.id) === String(latest.id)
+        && !['done', 'rejected'].includes(watchedSupport.status)
+        && ['done', 'rejected'].includes(latest.status)) {
+        announce('Обращение завершено', 'Переписку можно продолжить в истории обращений или начать новую.', latest.id);
+      }
+      const list = $('#support-list');
+      const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
+        && !$('#support-panel')?.classList.contains('hidden');
+      if (supportTabOpen || String(list.dataset.requestId) === String(watchedSupport.id)) {
+        list.dataset.requestId = '';
+        list.dataset.requestStatus = '';
+        list.dataset.status = latest?.status || '';
+        list.dataset.lastMessageId = '0';
+        list.replaceChildren(node('p', 'support-chat__empty', latest
+          ? 'Обращение завершено. Напишите ниже, чтобы начать новый разговор.'
+          : 'Напишите сообщение, чтобы начать разговор.'));
+        $('#support-operator').textContent = 'Команда SmartAvto';
+        $('#support-chat-status').textContent = latest
+          ? 'Обращение завершено · можно начать новое'
+          : 'Обычно отвечаем в течение рабочего дня';
+      }
+      watchedSupport = latest
+        ? { id: latest.id, lastMessageId: 0, status: latest.status, managerName: latest.manager_name || '' }
+        : { id: null, lastMessageId: 0, status: null, managerName: '' };
     }
 
     if (!isStaff) return;

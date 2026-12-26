@@ -309,6 +309,7 @@ test('operators can accept, update, and answer their own request only', async ()
     requestFindById: Request.findById,
     assignOperator: Request.assignOperator,
     updateStatus: Request.updateStatus,
+    markMessagesRead: Request.markMessagesRead,
     addMessage: Request.addMessage,
   };
   User.findById = async () => ({ id: 4, role: 'operator' });
@@ -321,6 +322,7 @@ test('operators can accept, update, and answer their own request only', async ()
     ? { id: 21, user_id: 8, assigned_operator_id: 4, status: 'in_progress' }
     : { id: 22, user_id: 9, assigned_operator_id: 5, status: 'in_progress' };
   Request.updateStatus = async (id, status) => ({ id: Number(id), status });
+  Request.markMessagesRead = async () => 2;
   Request.addMessage = async (id, senderId, role, message) => ({ id: 7, request_id: Number(id), sender_user_id: senderId, sender_role: role, message });
   try {
     const token = jwt.sign({ id: 4 }, testSecret, { expiresIn: '2h' });
@@ -328,6 +330,13 @@ test('operators can accept, update, and answer their own request only', async ()
     const accepted = await fetch(`${baseUrl}/api/requests/21/assign`, { method: 'POST', headers });
     assert.equal(accepted.status, 200);
     assert.equal((await accepted.json()).request.assigned_operator_id, 4);
+
+    const read = await fetch(`${baseUrl}/api/requests/21/read`, { method: 'POST', headers });
+    assert.equal(read.status, 200);
+    assert.deepEqual(await read.json(), { marked_read: 2 });
+
+    const otherRead = await fetch(`${baseUrl}/api/requests/22/read`, { method: 'POST', headers });
+    assert.equal(otherRead.status, 403);
 
     const status = await fetch(`${baseUrl}/api/requests/21/status`, {
       method: 'PATCH', headers, body: JSON.stringify({ status: 'done' }),
@@ -348,6 +357,7 @@ test('operators can accept, update, and answer their own request only', async ()
     Request.findById = originals.requestFindById;
     Request.assignOperator = originals.assignOperator;
     Request.updateStatus = originals.updateStatus;
+    Request.markMessagesRead = originals.markMessagesRead;
     Request.addMessage = originals.addMessage;
     User.findById = originals.findById;
   }
@@ -357,13 +367,20 @@ test('operators can work with customer requests but cannot assign account roles'
   const originals = { findById: User.findById, findByPhone: User.findByPhone, findAll: Request.findAll };
   User.findById = async () => ({ id: 4, role: 'operator' });
   User.findByPhone = async () => { throw new Error('Operator must not search users'); };
-  Request.findAll = async () => [];
+  const queueFilters = [];
+  Request.findAll = async (status) => { queueFilters.push(status); return []; };
   try {
     const token = jwt.sign({ id: 4 }, testSecret, { expiresIn: '2h' });
     const headers = { Authorization: `Bearer ${token}` };
     const requests = await fetch(`${baseUrl}/api/requests`, { headers });
     assert.equal(requests.status, 200);
     assert.deepEqual(await requests.json(), []);
+    for (const status of ['active', 'closed']) {
+      const filtered = await fetch(`${baseUrl}/api/requests?status=${status}`, { headers });
+      assert.equal(filtered.status, 200);
+      assert.deepEqual(await filtered.json(), []);
+    }
+    assert.deepEqual(queueFilters, [undefined, 'active', 'closed']);
 
     const forbidden = await fetch(`${baseUrl}/api/admin/users?phone=77001234567`, { headers });
     assert.equal(forbidden.status, 403);
@@ -420,6 +437,7 @@ test('customers can view and reply to their own requests, not other users reques
     requestFindById: Request.findById,
     findAll: Request.findAll,
     findMessages: Request.findMessages,
+    markMessagesRead: Request.markMessagesRead,
     addMessage: Request.addMessage,
   };
   User.findById = async () => ({ id: 8, role: 'user' });
@@ -428,7 +446,12 @@ test('customers can view and reply to their own requests, not other users reques
     return [{ id: 21, user_id: 8 }];
   };
   Request.findById = async (id) => Number(id) === 21 ? { id: 21, user_id: 8 } : { id: 22, user_id: 9 };
-  Request.findMessages = async () => [{ id: 1, sender_user_id: 8, message: 'Уточните комплектацию' }];
+  Request.findMessages = async () => [{ id: 1, sender_user_id: 8, message: 'Уточните комплектацию', read_at: null }];
+  let markedRead;
+  Request.markMessagesRead = async (id, readerId) => {
+    markedRead = [Number(id), readerId];
+    return 1;
+  };
   Request.addMessage = async (id, senderId, role, message) => ({ id: 2, request_id: Number(id), sender_user_id: senderId, sender_role: role, message });
   try {
     const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
@@ -439,6 +462,11 @@ test('customers can view and reply to their own requests, not other users reques
 
     const thread = await fetch(`${baseUrl}/api/requests/21/messages`, { headers });
     assert.equal(thread.status, 200);
+    assert.equal((await thread.json())[0].read_at, null);
+    const read = await fetch(`${baseUrl}/api/requests/21/read`, { method: 'POST', headers });
+    assert.equal(read.status, 200);
+    assert.deepEqual(await read.json(), { marked_read: 1 });
+    assert.deepEqual(markedRead, [21, 8]);
     const reply = await fetch(`${baseUrl}/api/requests/21/messages`, {
       method: 'POST', headers, body: JSON.stringify({ message: 'Спасибо, уточню.' }),
     });
@@ -446,11 +474,14 @@ test('customers can view and reply to their own requests, not other users reques
 
     const forbidden = await fetch(`${baseUrl}/api/requests/22/messages`, { headers });
     assert.equal(forbidden.status, 403);
+    const forbiddenRead = await fetch(`${baseUrl}/api/requests/22/read`, { method: 'POST', headers });
+    assert.equal(forbiddenRead.status, 403);
   } finally {
     User.findById = originals.findById;
     Request.findById = originals.requestFindById;
     Request.findAll = originals.findAll;
     Request.findMessages = originals.findMessages;
+    Request.markMessagesRead = originals.markMessagesRead;
     Request.addMessage = originals.addMessage;
   }
 });

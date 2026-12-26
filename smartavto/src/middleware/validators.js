@@ -149,7 +149,7 @@ exports.requestStatus = [
 ];
 
 exports.requestQuery = [
-  query('status').optional().isString().isIn(REQUEST_STATUSES).withMessage('Недопустимый статус заявки'),
+  query('status').optional().isString().isIn([...REQUEST_STATUSES, 'active', 'closed']).withMessage('Недопустимый статус заявки'),
 ];
 
 exports.userPhoneQuery = [

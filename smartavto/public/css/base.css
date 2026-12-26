@@ -225,6 +225,10 @@ a { color: inherit; }
 .request-thread__message.is-own { justify-self: end; background: #eef4f7; }
 .request-thread__message strong, .request-thread__message time { display: block; color: var(--muted); font-size: 9px; }
 .request-thread__message p { margin: 6px 0; color: var(--ink-soft); font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.request-thread__message-meta { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-height: 13px; }
+.request-thread__message .request-thread__message-meta time { display: inline; margin: 0; }
+.request-thread__receipt { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: -3px; line-height: 1; padding-right: 3px; }
+.request-thread__receipt.is-read { color: #1479a4; }
 .request-thread__form { display: flex; align-items: stretch; gap: 8px; }
 .request-thread__form textarea { flex: 1; min-width: 0; resize: vertical; padding: 9px; border: 1px solid var(--line); font: inherit; font-size: 11px; }
 .request-thread__form .button { min-height: 38px; padding: 0 12px; font-size: 9px; }
@@ -648,6 +652,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .request-thread { background: #f2edeb; }
 .request-thread__message.is-own { border-color: var(--accent); background: var(--accent); }
 .request-thread__message.is-own p, .request-thread__message.is-own time { color: #fff; }
+.request-thread__message.is-own .request-thread__receipt { color: rgba(255,255,255,.78); }
+.request-thread__message.is-own .request-thread__receipt.is-read { color: #bceaff; }
 .request-thread__message.is-own strong { color: #f6dce4; }
 
 .support-chat { border-color: var(--line); background: #fff; }
