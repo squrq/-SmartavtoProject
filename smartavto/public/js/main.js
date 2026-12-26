@@ -13,6 +13,7 @@ let pendingRequest = null;
 let requestedThread = new URLSearchParams(location.search).get('request');
 let supportUnreadMessages = 0;
 let watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+let refreshingThreads = false;
 let staffUnreadMessages = 0;
 let staffKnownRequestIds = null;
 const staffMessageIds = new Map();
@@ -96,10 +97,23 @@ function syncNotificationButton() {
   });
 }
 
-function announce(title, message) {
+function isConversationVisible(requestId) {
+  if (document.hidden || page !== 'cabinet' || requestId == null) return false;
+  const supportList = $('#support-list');
+  const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
+    && !$('#support-panel')?.classList.contains('hidden');
+  if (supportTabOpen && String(supportList?.dataset.requestId) === String(requestId)) return true;
+  return $$('.request-card .request-thread[data-request-id]').some(thread =>
+    String(thread.dataset.requestId) === String(requestId)
+      && !thread.classList.contains('hidden')
+      && thread.getClientRects().length > 0);
+}
+
+function announce(title, message, requestId = null) {
+  if (requestId != null && isConversationVisible(requestId)) return;
   if (document.hidden && supportNotificationEnabled()) {
     try { new Notification(title, { body: message, tag: 'smartavto-chat' }); } catch { /* browser notifications may be unavailable */ }
-  } else {
+  } else if (!document.hidden) {
     showToast(message);
   }
 }
@@ -773,64 +787,128 @@ async function loadSupport() {
 }
 
 async function refreshOpenThreads() {
-  if (!state.user || page !== 'cabinet') return;
-  const isStaff = ['admin', 'operator'].includes(state.user.role);
-  let requests;
+  if (!state.user || page !== 'cabinet' || refreshingThreads) return;
+  refreshingThreads = true;
   try {
-    requests = await callApi(isStaff ? '/requests' : '/requests/mine');
-  } catch {
-    return;
-  }
-  const requestsById = new Map(requests.map(request => [String(request.id), request]));
-  const openThreads = $$('.request-card .request-thread[data-request-id]:not(.hidden)');
-  for (const thread of openThreads) {
-    if (!thread.getClientRects().length || thread.dataset.refreshing) continue;
-    thread.dataset.refreshing = 'true';
+    const isStaff = ['admin', 'operator'].includes(state.user.role);
+    let requests;
     try {
-      const request = requestsById.get(String(thread.dataset.requestId));
-      const messages = await callApi(`/requests/${thread.dataset.requestId}/messages`);
-      $('.request-thread__messages', thread)?.replaceWith(renderThreadMessages(messages));
-      const lastMessageId = Number(thread.dataset.lastMessageId || 0);
-      const incoming = messages.filter(message => Number(message.id) > lastMessageId
-        && Number(message.sender_user_id) !== Number(state.user.id));
-      if (incoming.length) {
-        const latest = incoming[incoming.length - 1];
-        announce(latest.sender_name || 'Новое сообщение', latest.message);
-      }
-      thread.dataset.lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), lastMessageId);
-      if (request && thread.dataset.status && thread.dataset.status !== request.status) {
-        announce('Статус заявки изменён', labels.status[request.status] || request.status);
-      }
-      if (request) {
-        thread.dataset.status = request.status;
-        thread.dataset.managerName = request.manager_name || '';
-        const assigned = $('.request-thread__assigned', thread);
-        if (assigned && request.manager_name) assigned.textContent = `Ваш оператор: ${request.manager_name}`;
-        const closed = ['done', 'rejected'].includes(request.status);
-        if (closed && $('.request-thread__form', thread)) {
-          $('.request-thread__form', thread).remove();
-          thread.append(node('p', 'panel-message', 'Переписка закрыта.'));
-        }
-      }
+      requests = await callApi(isStaff ? '/requests' : '/requests/mine');
     } catch {
-    } finally {
-      delete thread.dataset.refreshing;
+      return;
     }
-  }
-
-  const activeSupport = requests.find(request => request.type === 'support' && ['new', 'in_progress'].includes(request.status))
-    || requests.find(request => request.type === 'support');
-  if (isStaff) {
-    if (staffKnownRequestIds === null) staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
-    else {
-      requests.forEach(request => {
-        if (!staffKnownRequestIds.has(String(request.id))) {
-          announce('Новая заявка', `${request.name} · ${labels.requestType[request.type] || 'Обращение'}`);
+    const requestsById = new Map(requests.map(request => [String(request.id), request]));
+    const openThreads = $$('.request-card .request-thread[data-request-id]:not(.hidden)');
+    for (const thread of openThreads) {
+      if (!thread.getClientRects().length || thread.dataset.refreshing) continue;
+      thread.dataset.refreshing = 'true';
+      try {
+        const requestId = thread.dataset.requestId;
+        const request = requestsById.get(String(requestId));
+        const messages = await callApi(`/requests/${requestId}/messages`);
+        $('.request-thread__messages', thread)?.replaceWith(renderThreadMessages(messages));
+        const lastMessageId = Number(thread.dataset.lastMessageId || 0);
+        const incoming = messages.filter(message => Number(message.id) > lastMessageId
+          && Number(message.sender_user_id) !== Number(state.user.id));
+        if (incoming.length) {
+          const latest = incoming[incoming.length - 1];
+          if (isStaff && !isConversationVisible(requestId)) {
+            staffUnreadMessages += incoming.length;
+            updateStaffUnread();
+          }
+          announce(latest.sender_name || 'Новое сообщение', latest.message, requestId);
         }
-      });
-      staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
+        thread.dataset.lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), lastMessageId);
+        if (request && thread.dataset.status && thread.dataset.status !== request.status) {
+          announce('Статус заявки изменён', labels.status[request.status] || request.status, requestId);
+        }
+        if (request) {
+          thread.dataset.status = request.status;
+          thread.dataset.managerName = request.manager_name || '';
+          const assigned = $('.request-thread__assigned', thread);
+          if (assigned && request.manager_name) assigned.textContent = `Ваш оператор: ${request.manager_name}`;
+          const closed = ['done', 'rejected'].includes(request.status);
+          if (closed && $('.request-thread__form', thread)) {
+            $('.request-thread__form', thread).remove();
+            thread.append(node('p', 'panel-message', 'Переписка закрыта.'));
+          }
+        }
+      } catch {
+      } finally {
+        delete thread.dataset.refreshing;
+      }
     }
-    const monitored = requests.filter(request => ['new', 'in_progress'].includes(request.status)
+
+    if (isStaff) {
+      if (staffKnownRequestIds === null) staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
+      else {
+        requests.forEach(request => {
+          if (!staffKnownRequestIds.has(String(request.id))) {
+            announce('Новая заявка', `${request.name} · ${labels.requestType[request.type] || 'Обращение'}`);
+          }
+        });
+        staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
+      }
+    }
+
+    let supportRequests = requests;
+    if (isStaff) {
+      try { supportRequests = await callApi('/requests/mine'); } catch { supportRequests = []; }
+    }
+    const activeSupport = supportRequests.find(request => request.type === 'support' && ['new', 'in_progress'].includes(request.status))
+      || supportRequests.find(request => request.type === 'support');
+    if (activeSupport) {
+      try {
+        const messages = await callApi(`/requests/${activeSupport.id}/messages`);
+        const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+        if (String(watchedSupport.id) !== String(activeSupport.id)) {
+          watchedSupport = { id: activeSupport.id, lastMessageId: latestId, status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+        } else {
+          const incoming = messages.filter(message => Number(message.id) > watchedSupport.lastMessageId
+            && Number(message.sender_user_id) !== Number(state.user.id));
+          if (incoming.length) {
+            const latest = incoming[incoming.length - 1];
+            if (!isConversationVisible(activeSupport.id)) {
+              supportUnreadMessages += incoming.length;
+              updateSupportUnread();
+            }
+            announce(latest.sender_name || 'Новое сообщение', latest.message, activeSupport.id);
+          }
+          if (watchedSupport.status !== activeSupport.status) {
+            announce('Статус обращения', labels.status[activeSupport.status] || activeSupport.status, activeSupport.id);
+          }
+          if (watchedSupport.managerName !== (activeSupport.manager_name || '') && activeSupport.manager_name) {
+            announce('Оператор подключился', activeSupport.manager_name, activeSupport.id);
+          }
+          watchedSupport = { id: activeSupport.id, lastMessageId: Math.max(latestId, watchedSupport.lastMessageId), status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+        }
+        const list = $('#support-list');
+        const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
+          && !$('#support-panel')?.classList.contains('hidden');
+        if (supportTabOpen && String(list.dataset.requestId) !== String(activeSupport.id)) {
+          await loadSupport();
+        } else if (String(list.dataset.requestId) === String(activeSupport.id)) {
+          const wasNearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+          $('.request-thread__messages', list)?.replaceWith(renderThreadMessages(messages));
+          list.dataset.lastMessageId = watchedSupport.lastMessageId;
+          list.dataset.requestStatus = activeSupport.status;
+          list.dataset.status = activeSupport.status;
+          list.dataset.managerName = activeSupport.manager_name || '';
+          $('#support-operator').textContent = activeSupport.manager_name || 'Команда SmartAvto';
+          $('#support-chat-status').textContent = activeSupport.manager_name
+            ? ['done', 'rejected'].includes(activeSupport.status)
+              ? 'Обращение завершено · можно начать новое'
+              : `На связи · ${labels.status[activeSupport.status] || 'в работе'}`
+            : 'Оператор скоро подключится';
+          if (wasNearBottom) list.scrollTop = list.scrollHeight;
+        }
+      } catch {
+      }
+    }
+
+    if (!isStaff) return;
+    const monitored = requests.filter(request => request.type !== 'support'
+      && ['new', 'in_progress'].includes(request.status)
       && (state.user.role === 'admin' || Number(request.assigned_operator_id) === Number(state.user.id)));
     for (const request of monitored) {
       try {
@@ -843,65 +921,27 @@ async function refreshOpenThreads() {
             && Number(message.sender_user_id) !== Number(state.user.id));
           if (incoming.length) {
             const latest = incoming[incoming.length - 1];
-            if ($('.dashboard-tab.is-active')?.dataset.tab !== 'requests') {
+            if (!isConversationVisible(request.id)) {
               staffUnreadMessages += incoming.length;
               updateStaffUnread();
             }
-            announce(latest.sender_name || 'Новое сообщение', latest.message);
+            announce(latest.sender_name || 'Новое сообщение', latest.message, request.id);
           }
           staffMessageIds.set(String(request.id), Math.max(knownId, latestId));
         }
       } catch {
       }
     }
-    return;
-  }
-  if (!activeSupport) return;
-  try {
-    const messages = await callApi(`/requests/${activeSupport.id}/messages`);
-    const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
-    if (String(watchedSupport.id) !== String(activeSupport.id)) {
-      watchedSupport = { id: activeSupport.id, lastMessageId: latestId, status: activeSupport.status, managerName: activeSupport.manager_name || '' };
-    } else {
-      const incoming = messages.filter(message => Number(message.id) > watchedSupport.lastMessageId
-        && Number(message.sender_user_id) !== Number(state.user.id));
-      if (incoming.length) {
-        const latest = incoming[incoming.length - 1];
-        if ($('.dashboard-tab.is-active')?.dataset.tab !== 'support') {
-          supportUnreadMessages += incoming.length;
-          updateSupportUnread();
-        }
-        announce(latest.sender_name || 'Новое сообщение', latest.message);
-      }
-      if (watchedSupport.status !== activeSupport.status) {
-        announce('Статус обращения', labels.status[activeSupport.status] || activeSupport.status);
-      }
-      if (watchedSupport.managerName !== (activeSupport.manager_name || '') && activeSupport.manager_name) {
-        announce('Оператор подключился', activeSupport.manager_name);
-      }
-      watchedSupport = { id: activeSupport.id, lastMessageId: Math.max(latestId, watchedSupport.lastMessageId), status: activeSupport.status, managerName: activeSupport.manager_name || '' };
-    }
-    const list = $('#support-list');
-    if (String(list.dataset.requestId) === String(activeSupport.id)) {
-      const wasNearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
-      $('.request-thread__messages', list)?.replaceWith(renderThreadMessages(messages));
-      list.dataset.lastMessageId = watchedSupport.lastMessageId;
-      list.dataset.requestStatus = activeSupport.status;
-      list.dataset.status = activeSupport.status;
-      list.dataset.managerName = activeSupport.manager_name || '';
-      $('#support-operator').textContent = activeSupport.manager_name || 'Команда SmartAvto';
-      $('#support-chat-status').textContent = activeSupport.manager_name
-        ? ['done', 'rejected'].includes(activeSupport.status)
-          ? 'Обращение завершено · можно начать новое'
-          : `На связи · ${labels.status[activeSupport.status] || 'в работе'}`
-        : 'Оператор скоро подключится';
-      if (wasNearBottom) list.scrollTop = list.scrollHeight;
-    }
-  } catch {
+  } finally {
+    refreshingThreads = false;
   }
 }
 
-window.setInterval(refreshOpenThreads, 12000);
+window.setInterval(refreshOpenThreads, 5000);
+window.addEventListener('focus', refreshOpenThreads);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshOpenThreads();
+});
 
 function loadProfile() {
   if (!state.user) return;
