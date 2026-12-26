@@ -2,7 +2,21 @@ import { api } from './api.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const page = ({ '/catalog': 'catalog', '/cabinet': 'cabinet' })[location.pathname.replace(/\/$/, '')] || 'home';
+document.body.dataset.page = page;
+$$('[data-route]').forEach(link => {
+  if (link.dataset.route === page) link.setAttribute('aria-current', 'page');
+});
 const state = { token: localStorage.getItem('smartavto-token'), user: null, carForRequest: null };
+let photoCredits = {};
+let pendingRequest = null;
+let requestedThread = new URLSearchParams(location.search).get('request');
+let supportUnreadMessages = 0;
+let watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+let refreshingThreads = false;
+let staffUnreadMessages = 0;
+let staffKnownRequestIds = null;
+const staffMessageIds = new Map();
 const labels = {
   fuel: { petrol: 'Бензин', diesel: 'Дизель', hybrid: 'Гибрид', electric: 'Электро' },
   transmission: { automatic: 'Автомат', manual: 'Механика' },
@@ -10,7 +24,7 @@ const labels = {
   condition: { new: 'Новый', used: 'С пробегом' },
   role: { user: 'Пользователь', operator: 'Оператор', admin: 'Администратор' },
   status: { new: 'Новая', in_progress: 'В работе', done: 'Завершена', rejected: 'Отклонена' },
-  requestType: { purchase: 'Покупка автомобиля', consultation: 'Консультация' },
+  requestType: { purchase: 'Покупка автомобиля', consultation: 'Консультация', support: 'Поддержка' },
 };
 
 function callApi(path, options = {}) {
@@ -22,6 +36,61 @@ function node(tag, className, text) {
   if (className) el.className = className;
   if (text !== undefined && text !== null) el.textContent = text;
   return el;
+}
+
+function setTheme(theme, persist = false) {
+  const selected = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = selected;
+  if (persist) {
+    try { localStorage.setItem('smartavto-theme', selected); } catch { /* theme still changes for this page */ }
+  }
+  const button = $('#theme-toggle');
+  if (!button) return;
+  const nextLabel = selected === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+  $('.theme-toggle__icon', button).textContent = selected === 'dark' ? '☼' : '☾';
+  button.setAttribute('aria-label', `Включить ${nextLabel.toLowerCase()}`);
+  button.title = `Включить ${nextLabel.toLowerCase()}`;
+  button.setAttribute('aria-pressed', String(selected === 'light'));
+}
+
+function initializeTheme() {
+  let selected = 'dark';
+  try { selected = localStorage.getItem('smartavto-theme') === 'light' ? 'light' : 'dark'; } catch { /* dark is the default */ }
+  setTheme(selected);
+  $('#theme-toggle')?.addEventListener('click', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === 'smartavto-theme') setTheme(event.newValue === 'light' ? 'light' : 'dark');
+  });
+}
+
+initializeTheme();
+
+function paintAvatar(container, user) {
+  container.replaceChildren();
+  const initials = (user?.full_name || 'SmartAvto').trim().split(/\s+/).slice(0, 2)
+    .map(part => part[0]?.toUpperCase() || '').join('');
+  container.textContent = initials;
+  if (user?.avatar_url) {
+    const image = node('img');
+    image.alt = '';
+    image.src = user.avatar_url;
+    image.addEventListener('error', () => image.remove(), { once: true });
+    container.append(image);
+  }
+}
+
+function refreshAvatars() {
+  const header = $('#header-account');
+  $('#nav-cabinet')?.classList.toggle('hidden', Boolean(state.user));
+  header.classList.toggle('hidden', !state.user);
+  if (!state.user) return;
+  header.classList.add('avatar');
+  paintAvatar(header, state.user);
+  paintAvatar($('#dashboard-avatar'), state.user);
+  paintAvatar($('#profile-avatar'), state.user);
+  $('#avatar-remove').hidden = !state.user.avatar_url;
 }
 
 function formatPrice(value) {
@@ -45,13 +114,99 @@ function showToast(message, isError = false) {
   window.setTimeout(() => toast.remove(), 4200);
 }
 
+function supportNotificationEnabled() {
+  return localStorage.getItem('smartavto-notifications') === 'enabled'
+    && 'Notification' in window && Notification.permission === 'granted';
+}
+
+function syncNotificationButton() {
+  const enabled = supportNotificationEnabled();
+  [$('#support-notifications'), $('#staff-notifications')].filter(Boolean).forEach(button => {
+    button.textContent = enabled ? 'Уведомления включены' : 'Включить уведомления';
+    button.setAttribute('aria-pressed', String(enabled));
+  });
+}
+
+function isConversationVisible(requestId) {
+  if (document.hidden || page !== 'cabinet' || requestId == null) return false;
+  const supportList = $('#support-list');
+  const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
+    && !$('#support-panel')?.classList.contains('hidden');
+  if (supportTabOpen && String(supportList?.dataset.requestId) === String(requestId)) return true;
+  return $$('.request-card .request-thread[data-request-id]').some(thread =>
+    String(thread.dataset.requestId) === String(requestId)
+      && !thread.classList.contains('hidden')
+      && thread.getClientRects().length > 0);
+}
+
+function announce(title, message, requestId = null) {
+  if (requestId != null && isConversationVisible(requestId)) return;
+  if (document.hidden && supportNotificationEnabled()) {
+    try { new Notification(title, { body: message, tag: 'smartavto-chat' }); } catch { /* browser notifications may be unavailable */ }
+  } else if (!document.hidden) {
+    showToast(message);
+  }
+}
+
+function updateSupportUnread() {
+  const tab = $('.dashboard-tab[data-tab="support"]');
+  if (!tab) return;
+  let badge = $('.dashboard-tab__badge', tab);
+  if (!badge) {
+    badge = node('span', 'dashboard-tab__badge');
+    badge.setAttribute('aria-label', 'Новые сообщения');
+    tab.append(badge);
+  }
+  badge.hidden = supportUnreadMessages < 1;
+  badge.textContent = supportUnreadMessages > 9 ? '9+' : String(supportUnreadMessages);
+}
+
+function updateStaffUnread() {
+  const tab = $('.dashboard-tab[data-tab="requests"]');
+  if (!tab) return;
+  let badge = $('.dashboard-tab__badge', tab);
+  if (!badge) {
+    badge = node('span', 'dashboard-tab__badge');
+    badge.setAttribute('aria-label', 'Новые сообщения');
+    tab.append(badge);
+  }
+  badge.hidden = staffUnreadMessages < 1;
+  badge.textContent = staffUnreadMessages > 9 ? '9+' : String(staffUnreadMessages);
+}
+
+async function enableSupportNotifications() {
+  if (!('Notification' in window)) {
+    showToast('Этот браузер не поддерживает уведомления', true);
+    return;
+  }
+  if (supportNotificationEnabled()) {
+    localStorage.removeItem('smartavto-notifications');
+    syncNotificationButton();
+    showToast('Уведомления выключены');
+    return;
+  }
+  const permission = Notification.permission === 'default'
+    ? await Notification.requestPermission() : Notification.permission;
+  if (permission === 'granted') {
+    localStorage.setItem('smartavto-notifications', 'enabled');
+    syncNotificationButton();
+    showToast('Будем сообщать о новых ответах');
+  } else {
+    syncNotificationButton();
+    showToast('Разрешите уведомления в настройках браузера', true);
+  }
+}
+
 function setSignedIn(user, token) {
   state.user = user;
   if (token) state.token = token;
   if (state.token) localStorage.setItem('smartavto-token', state.token);
   $('#auth-open').classList.toggle('hidden', Boolean(user));
-  $('#dashboard-open').classList.toggle('hidden', !user || !['admin', 'operator'].includes(user.role));
   $('#logout').classList.toggle('hidden', !user);
+  $('#cabinet-guest').hidden = Boolean(user);
+  $('#dashboard-dialog').hidden = !user;
+  refreshAvatars();
+  if (user && page === 'cabinet') openDashboard();
 }
 
 function clearSession() {
@@ -97,6 +252,29 @@ function imageOrPlaceholder(url, className, alt, initials = 'SA') {
   return img;
 }
 
+function photoCredit(url) {
+  const credit = photoCredits[url];
+  if (!credit) return null;
+  const line = node('div', 'photo-credit');
+  line.append(document.createTextNode('Фото модели · '));
+  const source = node('a', '', credit.creator);
+  source.href = credit.source;
+  source.target = '_blank';
+  source.rel = 'noopener';
+  line.append(source, document.createTextNode(' · '));
+  if (credit.licenseUrl) {
+    const license = node('a', '', credit.license);
+    license.href = credit.licenseUrl;
+    license.target = '_blank';
+    license.rel = 'noopener';
+    line.append(license);
+  } else {
+    line.append(document.createTextNode(credit.license));
+  }
+  if (credit.changes) line.append(document.createTextNode(' · ' + credit.changes));
+  return line;
+}
+
 function createCarCard(car) {
   const card = node('li', 'car-card');
   const imageWrap = node('div', 'car-card__image-wrap');
@@ -128,6 +306,8 @@ function createCarCard(car) {
   detailButton.addEventListener('click', () => openCarDetails(car.id));
   bottom.append(price, detailButton);
   content.append(bottom);
+  const credit = photoCredit(car.image);
+  if (credit) content.append(credit);
   card.append(imageWrap, content);
   return card;
 }
@@ -184,6 +364,8 @@ async function openCarDetails(id) {
     const mainImage = imageOrPlaceholder(images[0], 'car-detail__main-image', `${car.brand} ${car.model}`, car.brand?.slice(0, 2).toUpperCase() || 'SA');
     if (mainImage.tagName === 'DIV') mainImage.className = 'car-detail__main-image';
     visual.append(mainImage);
+    const credit = photoCredit(images[0]);
+    if (credit) visual.append(credit);
     if (images.length > 1) {
       const thumbs = node('div', 'car-detail__thumbs');
       images.forEach((url, index) => {
@@ -197,6 +379,10 @@ async function openCarDetails(id) {
         button.addEventListener('click', () => {
           mainImage.src = url;
           mainImage.alt = img.alt;
+          const previousCredit = $('.photo-credit', visual);
+          if (previousCredit) previousCredit.remove();
+          const nextCredit = photoCredit(url);
+          if (nextCredit) mainImage.after(nextCredit);
           $$('.car-detail__thumb', thumbs).forEach((item) => item.classList.remove('is-active'));
           button.classList.add('is-active');
         });
@@ -233,7 +419,12 @@ async function openCarDetails(id) {
     const requestButton = node('button', 'button button--accent', 'Узнать условия покупки ↗');
     requestButton.type = 'button';
     requestButton.addEventListener('click', () => openRequest('purchase', car));
-    content.append(requestButton);
+    const chatButton = node('button', 'button button--quiet car-detail__chat-button', 'Спросить в чате');
+    chatButton.type = 'button';
+    chatButton.addEventListener('click', () => openRequest('consultation', car));
+    const actions = node('div', 'car-detail__actions');
+    actions.append(requestButton, chatButton);
+    content.append(actions);
     layout.append(visual, content);
     container.append(layout);
     $('#car-title').textContent = `${car.brand} ${car.model}`;
@@ -250,6 +441,12 @@ function setAuthMode(mode) {
   $('#auth-name').required = registering;
   $('#auth-phone').required = registering;
   $('#auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+  const identifier = $('#auth-email');
+  identifier.name = registering ? 'email' : 'identifier';
+  identifier.type = registering ? 'email' : 'text';
+  identifier.autocomplete = registering ? 'email' : 'username';
+  identifier.placeholder = registering ? 'name@example.com' : 'name@example.com или +7 700 000 00 00';
+  $('label[for="auth-email"]').textContent = registering ? 'Email' : 'Email или телефон';
   $('#login-tab').classList.toggle('is-active', !registering);
   $('#login-tab').setAttribute('aria-selected', String(!registering));
   $('#register-tab').classList.toggle('is-active', registering);
@@ -259,11 +456,17 @@ function setAuthMode(mode) {
 }
 
 function openRequest(type = 'consultation', car = null) {
+  if (car && !state.user) {
+    pendingRequest = { type, car };
+    openAuth();
+    showToast('Войдите, чтобы отправить автомобиль менеджеру в чат.');
+    return;
+  }
   state.carForRequest = car;
   const isPurchase = type === 'purchase';
-  $('#request-title').textContent = isPurchase ? `Запрос по автомобилю` : 'Записаться на консультацию';
+  $('#request-title').textContent = isPurchase ? 'Заявка на покупку' : car ? 'Вопрос об автомобиле' : 'Записаться на консультацию';
   $('#request-context').textContent = car
-    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. Оставьте контакты, и специалист расскажет об автомобиле и условиях покупки.`
+    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. ${isPurchase ? 'Заявка появится в переписке с менеджером; оплата на сайте не производится.' : 'Выбранный автомобиль будет приложен к переписке с менеджером.'}`
     : 'Оставьте контакты — специалист перезвонит и ответит на ваши вопросы.';
   $('#request-name').value = state.user?.full_name || '';
   $('#request-phone').value = state.user?.phone || '';
@@ -274,40 +477,71 @@ function openRequest(type = 'consultation', car = null) {
   $('#request-dialog').showModal();
 }
 
-function openDashboard(tab = 'requests') {
-  if (!state.user || !['admin', 'operator'].includes(state.user.role)) return;
+function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 'profile') {
+  if (!state.user) return;
+  const isStaff = ['admin', 'operator'].includes(state.user.role);
+  if (!['profile', 'my-requests', 'support', ...(isStaff ? ['requests'] : []), ...(state.user.role === 'admin' ? ['cars', 'users'] : [])].includes(tab)) tab = 'profile';
+  $('#dashboard-title').textContent = isStaff ? 'Рабочий кабинет' : 'Личный кабинет';
   $('#dashboard-user').textContent = `${state.user.full_name} · ${state.user.email}`;
   $('#dashboard-role').textContent = labels.role[state.user.role];
-  const tabInfo = [{ id: 'requests', title: 'Обращения' }];
+  const tabInfo = [{ id: 'profile', title: 'Профиль' }, { id: 'my-requests', title: 'Покупки и заявки' }, { id: 'support', title: 'Поддержка' }];
+  if (isStaff) tabInfo.push({ id: 'requests', title: 'Очередь и чаты' });
   if (state.user.role === 'admin') tabInfo.push({ id: 'cars', title: 'Автомобили' }, { id: 'users', title: 'Пользователи' });
   const tabs = $('#dashboard-tabs');
+  $('#staff-notifications').hidden = !isStaff;
   tabs.replaceChildren();
   tabInfo.forEach(({ id, title }) => {
     const button = node('button', `dashboard-tab${id === tab ? ' is-active' : ''}`, title);
     button.type = 'button';
     button.role = 'tab';
     button.setAttribute('aria-selected', String(id === tab));
+    button.dataset.tab = id;
+    if (id === 'support') {
+      const badge = node('span', 'dashboard-tab__badge');
+      badge.setAttribute('aria-label', 'Новые сообщения');
+      badge.hidden = supportUnreadMessages < 1;
+      badge.textContent = supportUnreadMessages > 9 ? '9+' : String(supportUnreadMessages);
+      button.append(badge);
+    }
+    if (id === 'requests') {
+      const badge = node('span', 'dashboard-tab__badge');
+      badge.setAttribute('aria-label', 'Новые сообщения');
+      badge.hidden = staffUnreadMessages < 1;
+      badge.textContent = staffUnreadMessages > 9 ? '9+' : String(staffUnreadMessages);
+      button.append(badge);
+    }
     button.addEventListener('click', () => switchDashboardTab(id));
     tabs.append(button);
   });
+  $('#profile-panel').classList.toggle('hidden', tab !== 'profile');
+  $('#my-requests-panel').classList.toggle('hidden', tab !== 'my-requests');
+  $('#support-panel').classList.toggle('hidden', tab !== 'support');
   $('#requests-panel').classList.toggle('hidden', tab !== 'requests');
   $('#cars-panel').classList.toggle('hidden', tab !== 'cars');
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
-  $('#dashboard-dialog').showModal();
-  if (tab === 'requests') loadRequests();
+  if (tab === 'profile') loadProfile();
+  if (tab === 'my-requests') loadMyRequests();
+  if (tab === 'support') loadSupport();
+  if (tab === 'requests') { staffUnreadMessages = 0; updateStaffUnread(); loadRequests(); }
   if (tab === 'cars') loadAdminCars();
 }
 
 function switchDashboardTab(tab) {
   $$('.dashboard-tab').forEach((button) => {
-    const active = button.textContent === ({ requests: 'Обращения', cars: 'Автомобили', users: 'Пользователи' })[tab];
+    const active = button.dataset.tab === tab;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-selected', String(active));
   });
+  $('#profile-panel').classList.toggle('hidden', tab !== 'profile');
+  $('#my-requests-panel').classList.toggle('hidden', tab !== 'my-requests');
+  $('#support-panel').classList.toggle('hidden', tab !== 'support');
   $('#requests-panel').classList.toggle('hidden', tab !== 'requests');
   $('#cars-panel').classList.toggle('hidden', tab !== 'cars');
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
-  if (tab === 'requests') loadRequests();
+  if (tab === 'profile') loadProfile();
+  if (tab === 'my-requests') loadMyRequests();
+  if (tab === 'support') loadSupport();
+  if (tab === 'requests') { staffUnreadMessages = 0; updateStaffUnread(); loadRequests(); }
   if (tab === 'cars') loadAdminCars();
 }
 
@@ -335,11 +569,15 @@ function statusSelect(request) {
   return select;
 }
 
-function createRequestCard(request) {
+function createRequestCard(request, canManage = false) {
   const card = node('article', 'request-card');
   const primary = node('div', 'request-card__primary');
   primary.append(node('strong', '', request.name), node('span', '', `${labels.requestType[request.type] || 'Обращение'}${request.car ? ` · ${request.car}` : ''}`));
+  if (request.manager_name) primary.append(node('span', 'request-card__manager', `Ответственный: ${request.manager_name}`));
   if (request.message) primary.append(node('span', 'request-card__description', request.message));
+  if (request.car_snapshot?.price) {
+    primary.append(node('span', 'request-card__manager', `Цена при заявке: ${formatPrice(request.car_snapshot.price)}`));
+  }
 
   const contact = node('div', 'request-card__contact');
   const tel = node('a', '', request.phone);
@@ -352,12 +590,152 @@ function createRequestCard(request) {
   }
 
   const controls = node('div', 'request-card__controls');
-  controls.append(statusSelect(request));
+  const isStaff = ['admin', 'operator'].includes(state.user?.role);
+  const assignedToMe = Number(request.assigned_operator_id) === Number(state.user?.id);
+  const canManageThis = state.user?.role === 'admin' || assignedToMe;
+  if (canManage && canManageThis) controls.append(statusSelect(request));
+  else controls.append(node('span', 'request-status-label', labels.status[request.status] || 'Новая'));
+  if (canManage && request.assigned_operator_id && !assignedToMe && state.user?.role === 'operator') {
+    controls.append(node('span', 'request-card__manager', `Оператор: ${request.manager_name || 'назначен'}`));
+  }
+  if (canManage && !request.assigned_operator_id && isStaff && !['done', 'rejected'].includes(request.status)) {
+    const accept = node('button', 'button button--accent request-accept', 'Принять заявку');
+    accept.type = 'button';
+    accept.addEventListener('click', async () => {
+      accept.disabled = true;
+      try {
+        await callApi(`/requests/${request.id}/assign`, { method: 'POST' });
+        showToast(`Заявка №${request.id} принята`);
+        await loadRequests();
+      } catch (error) {
+        showToast(error.message, true);
+        accept.disabled = false;
+      }
+    });
+    controls.append(accept);
+  }
   const dateValue = new Date(request.created_at);
   const dateLabel = Number.isNaN(dateValue.getTime()) ? '' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(dateValue);
   controls.append(node('span', 'request-card__date', `№${request.id}${dateLabel ? ` · ${dateLabel}` : ''}`));
+  const conversationButton = node('button', 'button button--quiet request-thread-toggle', 'Переписка');
+  conversationButton.type = 'button';
+  const thread = node('div', 'request-thread hidden');
+  conversationButton.addEventListener('click', async () => {
+    const opening = thread.classList.contains('hidden');
+    thread.classList.toggle('hidden', !opening);
+    conversationButton.textContent = opening ? 'Скрыть переписку' : 'Переписка';
+    if (opening && !thread.dataset.loaded) await loadRequestThread(request, thread);
+  });
+  controls.append(conversationButton);
   card.append(primary, contact, controls);
+  if (!canManage && !request.manager_name && request.type !== 'purchase') {
+    card.append(node('p', 'request-card__stage', 'Оператор ещё не принял обращение. Ответ появится здесь.'));
+  }
+  if (request.type === 'purchase') {
+    const stages = {
+      new: 'Заявка передана менеджеру. Ожидайте ответа в переписке.',
+      in_progress: 'Менеджер уточняет условия и согласует дальнейшие шаги.',
+      done: 'Работа по заявке завершена.',
+      rejected: 'Заявка закрыта без покупки.',
+    };
+    card.append(node('p', 'request-card__stage', stages[request.status] || ''));
+  }
+  card.append(thread);
   return card;
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function renderThreadMessages(messages) {
+  const list = node('div', 'request-thread__messages');
+  if (!messages.length) list.append(node('p', 'panel-message', 'Сообщений пока нет.'));
+  for (const message of messages) {
+    const own = Number(message.sender_user_id) === Number(state.user?.id);
+    const item = node('article', `request-thread__message${own ? ' is-own' : ''}`);
+    const sender = message.sender_name || 'SmartAvto';
+    const role = labels.role[message.sender_role] || '';
+    const identity = node('div', 'thread-identity');
+    const avatar = node('span', 'avatar avatar--small');
+    paintAvatar(avatar, { full_name: sender, avatar_url: message.sender_avatar });
+    identity.append(avatar, node('strong', '', `${sender}${role ? ` · ${role}` : ''}`));
+    item.append(identity, node('p', '', message.message), node('time', '', formatDate(message.created_at)));
+    list.append(item);
+  }
+  return list;
+}
+
+async function loadRequestThread(request, container) {
+  container.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
+  try {
+    const messages = await callApi(`/requests/${request.id}/messages`);
+    container.replaceChildren();
+    container.dataset.status = request.status;
+    container.dataset.managerName = request.manager_name || '';
+    container.dataset.lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+    if (request.manager_name) {
+      container.append(node('p', 'request-thread__assigned', `Ваш оператор: ${request.manager_name}`));
+    } else if (!request.assigned_operator_id && state.user?.role === 'user') {
+      container.append(node('p', 'request-thread__assigned', 'Оператор ещё не принял обращение. Вы можете оставить сообщение.'));
+    }
+    if (request.car) {
+      const vehicle = node('div', 'request-vehicle-share');
+      if (request.car_image) {
+        const image = node('img');
+        image.src = request.car_image;
+        image.alt = '';
+        image.loading = 'lazy';
+        vehicle.append(image);
+      }
+      const details = node('span');
+      details.append(node('small', '', 'Автомобиль в заявке'), node('strong', '', request.car));
+      vehicle.append(details);
+      container.append(vehicle);
+    }
+    container.append(renderThreadMessages(messages));
+    container.dataset.requestId = request.id;
+    if (['done', 'rejected'].includes(request.status)) {
+      container.append(node('p', 'panel-message', 'Переписка закрыта.'));
+      container.dataset.loaded = 'true';
+      return;
+    }
+    if (state.user?.role === 'operator' && Number(request.assigned_operator_id) !== Number(state.user.id)) {
+      const assignedText = request.assigned_operator_id
+        ? `Обращение уже принял оператор ${request.manager_name || ''}. Переписка доступна для просмотра.`
+        : 'Примите обращение в очереди, чтобы отвечать клиенту.';
+      container.append(node('p', 'panel-message', assignedText));
+      container.dataset.loaded = 'true';
+      return;
+    }
+    const form = node('form', 'request-thread__form');
+    const textarea = node('textarea');
+    textarea.name = 'message';
+    textarea.rows = 2;
+    textarea.maxLength = 2000;
+    textarea.required = true;
+    textarea.placeholder = 'Напишите сообщение…';
+    const submit = node('button', 'button button--accent', 'Отправить');
+    submit.type = 'submit';
+    form.append(textarea, submit);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      try {
+        await callApi(`/requests/${request.id}/messages`, { method: 'POST', body: { message: textarea.value.trim() } });
+        await loadRequestThread(request, container);
+      } catch (error) {
+        showToast(error.message, true);
+        submit.disabled = false;
+      }
+    });
+    container.append(form);
+    container.dataset.loaded = 'true';
+  } catch (error) {
+    container.replaceChildren(node('p', 'form-message', error.message));
+    container.dataset.loaded = '';
+  }
 }
 
 async function loadRequests() {
@@ -365,14 +743,243 @@ async function loadRequests() {
   const status = $('#requests-status');
   status.textContent = 'Загружаем обращения…';
   try {
-    const requests = await callApi(`/requests${filter ? `?status=${encodeURIComponent(filter)}` : ''}`);
+    const all = await callApi(`/requests${filter ? `?status=${encodeURIComponent(filter)}` : ''}`);
+    if (!filter) staffKnownRequestIds = new Set(all.map(request => String(request.id)));
+    const type = $('#request-type-filter').value;
+    const requests = type ? all.filter(request => request.type === type) : all;
     const list = $('#request-list');
     list.replaceChildren();
     status.textContent = requests.length ? `Обращений: ${requests.length}` : 'Пока обращений нет';
-    for (const request of requests) list.append(createRequestCard(request));
+    for (const request of requests) list.append(createRequestCard(request, true));
   } catch (error) {
     status.textContent = error.message;
   }
+}
+
+async function loadMyRequests() {
+  const status = $('#my-requests-status');
+  status.textContent = 'Загружаем обращения…';
+  try {
+    const requests = (await callApi('/requests/mine')).filter(request => request.type !== 'support');
+    const list = $('#my-request-list');
+    list.replaceChildren();
+    status.textContent = requests.length ? `Мои обращения: ${requests.length}` : 'Пока обращений нет. Вы можете записаться на консультацию.';
+    for (const request of requests) {
+      const card = createRequestCard(request);
+      list.append(card);
+      if (String(request.id) === requestedThread) {
+        requestedThread = null;
+        $('.request-thread-toggle', card).click();
+      }
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function loadSupport() {
+  const list = $('#support-list');
+  supportUnreadMessages = 0;
+  updateSupportUnread();
+  list.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
+  try {
+    const requests = (await callApi('/requests/mine')).filter(request => request.type === 'support');
+    const active = requests.find(request => ['new', 'in_progress'].includes(request.status));
+    const request = active || requests[0];
+    if (!request) {
+      list.dataset.requestId = '';
+      list.dataset.requestStatus = '';
+      list.replaceChildren(node('p', 'support-chat__empty', 'Напишите сообщение, чтобы начать разговор.'));
+      $('#support-operator').textContent = 'Команда SmartAvto';
+      $('#support-chat-status').textContent = 'Обычно отвечаем в течение рабочего дня';
+      watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+      return;
+    }
+    const messages = await callApi(`/requests/${request.id}/messages`);
+    list.dataset.requestId = request.id;
+    list.dataset.requestStatus = request.status;
+    list.dataset.status = request.status;
+    list.dataset.managerName = request.manager_name || '';
+    const lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+    list.dataset.lastMessageId = lastMessageId;
+    watchedSupport = { id: request.id, lastMessageId, status: request.status, managerName: request.manager_name || '' };
+    list.replaceChildren(renderThreadMessages(messages));
+    $('#support-operator').textContent = request.manager_name || 'Команда SmartAvto';
+    const closed = ['done', 'rejected'].includes(request.status);
+    $('#support-chat-status').textContent = closed
+      ? 'Обращение завершено · можно начать новое'
+      : request.manager_name ? `На связи · ${labels.status[request.status] || 'в работе'}` : 'Оператор скоро подключится';
+    list.scrollTop = list.scrollHeight;
+  } catch (error) {
+    list.replaceChildren(node('p', 'form-message', error.message));
+    $('#support-chat-status').textContent = 'Не удалось загрузить переписку';
+  }
+}
+
+async function refreshOpenThreads() {
+  if (!state.user || page !== 'cabinet' || refreshingThreads) return;
+  refreshingThreads = true;
+  try {
+    const isStaff = ['admin', 'operator'].includes(state.user.role);
+    let requests;
+    try {
+      requests = await callApi(isStaff ? '/requests' : '/requests/mine');
+    } catch {
+      return;
+    }
+    const requestsById = new Map(requests.map(request => [String(request.id), request]));
+    const openThreads = $$('.request-card .request-thread[data-request-id]:not(.hidden)');
+    for (const thread of openThreads) {
+      if (!thread.getClientRects().length || thread.dataset.refreshing) continue;
+      thread.dataset.refreshing = 'true';
+      try {
+        const requestId = thread.dataset.requestId;
+        const request = requestsById.get(String(requestId));
+        const messages = await callApi(`/requests/${requestId}/messages`);
+        $('.request-thread__messages', thread)?.replaceWith(renderThreadMessages(messages));
+        const lastMessageId = Number(thread.dataset.lastMessageId || 0);
+        const incoming = messages.filter(message => Number(message.id) > lastMessageId
+          && Number(message.sender_user_id) !== Number(state.user.id));
+        if (incoming.length) {
+          const latest = incoming[incoming.length - 1];
+          if (isStaff && !isConversationVisible(requestId)) {
+            staffUnreadMessages += incoming.length;
+            updateStaffUnread();
+          }
+          announce(latest.sender_name || 'Новое сообщение', latest.message, requestId);
+        }
+        thread.dataset.lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), lastMessageId);
+        if (request && thread.dataset.status && thread.dataset.status !== request.status) {
+          announce('Статус заявки изменён', labels.status[request.status] || request.status, requestId);
+        }
+        if (request) {
+          thread.dataset.status = request.status;
+          thread.dataset.managerName = request.manager_name || '';
+          const assigned = $('.request-thread__assigned', thread);
+          if (assigned && request.manager_name) assigned.textContent = `Ваш оператор: ${request.manager_name}`;
+          const closed = ['done', 'rejected'].includes(request.status);
+          if (closed && $('.request-thread__form', thread)) {
+            $('.request-thread__form', thread).remove();
+            thread.append(node('p', 'panel-message', 'Переписка закрыта.'));
+          }
+        }
+      } catch {
+      } finally {
+        delete thread.dataset.refreshing;
+      }
+    }
+
+    if (isStaff) {
+      if (staffKnownRequestIds === null) staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
+      else {
+        requests.forEach(request => {
+          if (!staffKnownRequestIds.has(String(request.id))) {
+            announce('Новая заявка', `${request.name} · ${labels.requestType[request.type] || 'Обращение'}`);
+          }
+        });
+        staffKnownRequestIds = new Set(requests.map(request => String(request.id)));
+      }
+    }
+
+    let supportRequests = requests;
+    if (isStaff) {
+      try { supportRequests = await callApi('/requests/mine'); } catch { supportRequests = []; }
+    }
+    const activeSupport = supportRequests.find(request => request.type === 'support' && ['new', 'in_progress'].includes(request.status))
+      || supportRequests.find(request => request.type === 'support');
+    if (activeSupport) {
+      try {
+        const messages = await callApi(`/requests/${activeSupport.id}/messages`);
+        const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+        if (String(watchedSupport.id) !== String(activeSupport.id)) {
+          watchedSupport = { id: activeSupport.id, lastMessageId: latestId, status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+        } else {
+          const incoming = messages.filter(message => Number(message.id) > watchedSupport.lastMessageId
+            && Number(message.sender_user_id) !== Number(state.user.id));
+          if (incoming.length) {
+            const latest = incoming[incoming.length - 1];
+            if (!isConversationVisible(activeSupport.id)) {
+              supportUnreadMessages += incoming.length;
+              updateSupportUnread();
+            }
+            announce(latest.sender_name || 'Новое сообщение', latest.message, activeSupport.id);
+          }
+          if (watchedSupport.status !== activeSupport.status) {
+            announce('Статус обращения', labels.status[activeSupport.status] || activeSupport.status, activeSupport.id);
+          }
+          if (watchedSupport.managerName !== (activeSupport.manager_name || '') && activeSupport.manager_name) {
+            announce('Оператор подключился', activeSupport.manager_name, activeSupport.id);
+          }
+          watchedSupport = { id: activeSupport.id, lastMessageId: Math.max(latestId, watchedSupport.lastMessageId), status: activeSupport.status, managerName: activeSupport.manager_name || '' };
+        }
+        const list = $('#support-list');
+        const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
+          && !$('#support-panel')?.classList.contains('hidden');
+        if (supportTabOpen && String(list.dataset.requestId) !== String(activeSupport.id)) {
+          await loadSupport();
+        } else if (String(list.dataset.requestId) === String(activeSupport.id)) {
+          const wasNearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+          $('.request-thread__messages', list)?.replaceWith(renderThreadMessages(messages));
+          list.dataset.lastMessageId = watchedSupport.lastMessageId;
+          list.dataset.requestStatus = activeSupport.status;
+          list.dataset.status = activeSupport.status;
+          list.dataset.managerName = activeSupport.manager_name || '';
+          $('#support-operator').textContent = activeSupport.manager_name || 'Команда SmartAvto';
+          $('#support-chat-status').textContent = activeSupport.manager_name
+            ? ['done', 'rejected'].includes(activeSupport.status)
+              ? 'Обращение завершено · можно начать новое'
+              : `На связи · ${labels.status[activeSupport.status] || 'в работе'}`
+            : 'Оператор скоро подключится';
+          if (wasNearBottom) list.scrollTop = list.scrollHeight;
+        }
+      } catch {
+      }
+    }
+
+    if (!isStaff) return;
+    const monitored = requests.filter(request => request.type !== 'support'
+      && ['new', 'in_progress'].includes(request.status)
+      && (state.user.role === 'admin' || Number(request.assigned_operator_id) === Number(state.user.id)));
+    for (const request of monitored) {
+      try {
+        const messages = await callApi(`/requests/${request.id}/messages`);
+        const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+        const knownId = staffMessageIds.get(String(request.id));
+        if (knownId === undefined) staffMessageIds.set(String(request.id), latestId);
+        else {
+          const incoming = messages.filter(message => Number(message.id) > knownId
+            && Number(message.sender_user_id) !== Number(state.user.id));
+          if (incoming.length) {
+            const latest = incoming[incoming.length - 1];
+            if (!isConversationVisible(request.id)) {
+              staffUnreadMessages += incoming.length;
+              updateStaffUnread();
+            }
+            announce(latest.sender_name || 'Новое сообщение', latest.message, request.id);
+          }
+          staffMessageIds.set(String(request.id), Math.max(knownId, latestId));
+        }
+      } catch {
+      }
+    }
+  } finally {
+    refreshingThreads = false;
+  }
+}
+
+window.setInterval(refreshOpenThreads, 5000);
+window.addEventListener('focus', refreshOpenThreads);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshOpenThreads();
+});
+
+function loadProfile() {
+  if (!state.user) return;
+  $('#profile-name').value = state.user.full_name || '';
+  $('#profile-email').value = state.user.email || '';
+  $('#profile-phone').value = state.user.phone || '';
+  refreshAvatars();
+  setMessage('#profile-message');
 }
 
 async function loadAdminCars() {
@@ -431,9 +1038,73 @@ function addSpecRow(name = '', value = '') {
   $('#spec-editor').append(row);
 }
 
+let carPhotos = [];
+
+function renderCarPhotos() {
+  const list = $('#car-photo-list');
+  list.replaceChildren();
+  carPhotos.forEach((photo, index) => {
+    const item = node('div', 'photo-item');
+    const image = node('img');
+    image.src = photo.url || photo.preview;
+    image.alt = `Фотография ${index + 1}`;
+    const controls = node('div', 'photo-item__controls');
+    if (index > 0) {
+      const primary = node('button', '', 'Сделать основной');
+      primary.type = 'button';
+      primary.addEventListener('click', () => {
+        carPhotos.splice(index, 1);
+        carPhotos.unshift(photo);
+        renderCarPhotos();
+      });
+      controls.append(primary);
+    }
+    const remove = node('button', '', 'Удалить');
+    remove.type = 'button';
+    remove.addEventListener('click', () => { carPhotos.splice(index, 1); renderCarPhotos(); });
+    controls.append(remove);
+    item.append(image, controls);
+    list.append(item);
+  });
+}
+
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ file, preview: reader.result });
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadCarPhotos() {
+  const pending = carPhotos.filter(photo => photo.file);
+  if (pending.length) {
+    const data = new FormData();
+    pending.forEach(photo => data.append('photos', photo.file));
+    const response = await fetch('/api/car-photos', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${state.token}` },
+      body: data,
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = new Error(result?.message || `Не удалось загрузить фотографии (HTTP ${response.status})`);
+      error.status = response.status;
+      error.code = result?.code;
+      error.details = result?.errors;
+      throw error;
+    }
+    pending.forEach((photo, index) => { photo.url = result.urls[index]; delete photo.file; delete photo.preview; });
+  }
+  return carPhotos.map(photo => photo.url);
+}
+
 function openCarEditor(car = null) {
   const form = $('#car-form');
   form.reset();
+  carPhotos = (car?.images || []).map(image => ({ url: image.url }));
+  renderCarPhotos();
   $('#car-form-message').textContent = '';
   $('#spec-editor').replaceChildren();
   const fields = ['id', 'brand_id', 'model', 'body_type_id', 'year', 'price', 'condition', 'trim', 'color', 'fuel', 'transmission', 'engine_volume', 'horsepower', 'torque_nm', 'fuel_consumption', 'range_km', 'acceleration_seconds', 'top_speed_kmh', 'drive_type', 'mileage', 'doors', 'seats', 'warranty_months', 'description'];
@@ -443,7 +1114,6 @@ function openCarEditor(car = null) {
   });
   if (car) {
     $('#car-editor-title').textContent = `Изменить ${car.brand} ${car.model}`;
-    $('#car-images').value = (car.images || []).map((image) => image.url).join('\n');
     (car.specifications || []).forEach((spec) => addSpecRow(spec.name, spec.value));
   } else {
     $('#car-editor-title').textContent = 'Добавить автомобиль';
@@ -485,8 +1155,7 @@ function carFormBody() {
     }
   }
   if (specifications.length > 15) throw new Error('Можно добавить не более 15 дополнительных характеристик.');
-  const images = String(data.get('images') || '').split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
-  if (images.length > 8) throw new Error('Можно добавить не более 8 фотографий.');
+  const images = carPhotos.filter(photo => photo.url).map(photo => photo.url);
   return {
     brand_id: Number(data.get('brand_id')),
     body_type_id: Number(data.get('body_type_id')),
@@ -522,16 +1191,24 @@ async function submitCar(event) {
   const id = form.elements.namedItem('id').value;
   const button = $('button[type="submit"]', form);
   const message = $('#car-form-message');
+  let step = 'Проверка данных';
   button.disabled = true;
   message.textContent = '';
   try {
     const body = carFormBody();
+    step = 'Загрузка фотографий';
+    body.images = await uploadCarPhotos();
+    step = 'Сохранение карточки';
     await callApi(id ? `/cars/${id}` : '/cars', { method: id ? 'PUT' : 'POST', body });
     $('#car-editor-dialog').close();
     showToast(id ? 'Карточка автомобиля обновлена' : 'Автомобиль добавлен в каталог');
     await Promise.all([loadAdminCars(), loadCars()]);
   } catch (error) {
-    message.textContent = error.message;
+    const details = error.details?.map(item => item.message).filter(Boolean).join(' ');
+    const responseCode = error.status
+      ? ` (HTTP ${error.status}${error.code ? `, ${error.code}` : ''})`
+      : '';
+    message.textContent = `${step}: ${details || error.message}${responseCode}`;
   } finally {
     button.disabled = false;
   }
@@ -541,50 +1218,159 @@ async function findUser(event) {
   event.preventDefault();
   const status = $('#user-lookup-status');
   const result = $('#user-result');
+  const detail = $('#user-detail');
   result.classList.add('hidden');
+  detail.classList.add('hidden');
   status.textContent = 'Ищем пользователя…';
   const phone = $('#user-phone').value.trim();
   try {
     const data = await callApi(`/admin/users?phone=${encodeURIComponent(phone)}`);
-    if (!data.user) {
-      status.textContent = 'Пользователь с таким номером телефона не найден.';
+    const users = data.users || [];
+    if (!users.length) {
+      status.textContent = 'Пользователей с таким фрагментом номера не найдено.';
       return;
     }
-    status.textContent = '';
+    status.textContent = users.length === 50
+      ? 'Показаны первые 50 совпадений. Уточните номер, чтобы сократить список.'
+      : `Найдено аккаунтов: ${users.length}`;
     result.replaceChildren();
-    const top = node('div', 'user-result__top');
-    const identity = node('div', 'user-result__identity');
-    identity.append(node('strong', '', data.user.full_name), node('span', '', `${data.user.phone} · ${data.user.email}`));
-    const actions = node('div', 'user-result__actions');
-    const select = node('select');
-    select.setAttribute('aria-label', 'Роль пользователя');
-    for (const [value, label] of Object.entries(labels.role)) {
-      const option = node('option', '', label);
-      option.value = value;
-      option.selected = data.user.role === value;
-      select.append(option);
-    }
-    const save = node('button', 'button button--accent', 'Сохранить роль');
-    save.type = 'button';
-    save.addEventListener('click', async () => {
-      save.disabled = true;
-      try {
-        const updated = await callApi(`/admin/users/${data.user.id}/role`, { method: 'PATCH', body: { role: select.value } });
-        data.user = updated.user;
-        select.value = updated.user.role;
-        showToast(`Роль пользователя изменена: ${labels.role[updated.user.role]}`);
-      } catch (error) {
-        showToast(error.message, true);
-      } finally {
-        save.disabled = false;
-      }
+    users.forEach((user) => {
+      const row = node('article', 'user-result-row');
+      const identity = node('div', 'user-result__identity');
+      identity.append(
+        node('strong', '', user.full_name),
+        node('span', '', `${user.phone || 'Телефон не указан'} · ${user.email}`),
+        node('span', '', `${labels.role[user.role] || user.role}${user.is_blocked ? ' · Заблокирован' : ''} · заявок: ${user.requests_count}`),
+      );
+      const open = node('button', 'button button--accent', 'Открыть аккаунт');
+      open.type = 'button';
+      open.addEventListener('click', () => loadAdminUser(user.id));
+      row.append(identity, open);
+      result.append(row);
     });
-    actions.append(select, save);
-    top.append(identity, actions);
-    result.append(top);
     result.classList.remove('hidden');
   } catch (error) {
     status.textContent = error.message;
+  }
+}
+
+async function loadAdminUser(id) {
+  const detail = $('#user-detail');
+  detail.classList.remove('hidden');
+  detail.replaceChildren(node('p', 'panel-message', 'Загружаем аккаунт…'));
+  try {
+    const { user } = await callApi(`/admin/users/${id}`);
+    detail.replaceChildren();
+
+    const heading = node('div', 'user-detail__heading');
+    const identity = node('div');
+    identity.append(node('h4', '', user.full_name), node('p', '', `${user.phone || 'Телефон не указан'} · ${user.email}`));
+    heading.append(identity, node('span', `user-state${user.is_blocked ? ' is-blocked' : ''}`, user.is_blocked ? 'Заблокирован' : 'Активен'));
+    detail.append(heading);
+
+    const meta = node('div', 'user-detail__meta');
+    const created = new Date(user.created_at);
+    const createdText = Number.isNaN(created.getTime()) ? '—'
+      : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(created);
+    meta.append(node('p', '', `ID: ${user.id}`), node('p', '', `Зарегистрирован: ${createdText}`));
+    if (user.is_blocked && user.block_reason) meta.append(node('p', '', `Причина блокировки: ${user.block_reason}`));
+    detail.append(meta);
+
+    const editForm = node('form', 'user-edit-form');
+    const nameField = node('label', 'field');
+    nameField.append(node('span', '', 'Имя'), Object.assign(node('input'), { name: 'full_name', required: true, minLength: 2, maxLength: 100, value: user.full_name }));
+    const emailField = node('label', 'field');
+    emailField.append(node('span', '', 'Email'), Object.assign(node('input'), { name: 'email', type: 'email', required: true, maxLength: 120, value: user.email }));
+    const phoneField = node('label', 'field');
+    phoneField.append(node('span', '', 'Телефон'), Object.assign(node('input'), { name: 'phone', type: 'tel', required: true, maxLength: 25, value: user.phone || '' }));
+    const saveProfile = node('button', 'button button--dark', 'Сохранить данные');
+    saveProfile.type = 'submit';
+    editForm.append(nameField, emailField, phoneField, saveProfile);
+    editForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      saveProfile.disabled = true;
+      try {
+        const form = new FormData(editForm);
+        await callApi(`/admin/users/${user.id}/profile`, {
+          method: 'PATCH',
+          body: { full_name: form.get('full_name'), email: form.get('email'), phone: form.get('phone') },
+        });
+        showToast('Данные аккаунта сохранены');
+        await loadAdminUser(user.id);
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        saveProfile.disabled = false;
+      }
+    });
+    detail.append(editForm);
+
+    const actions = node('div', 'user-detail__actions');
+    const roleSelect = node('select');
+    roleSelect.setAttribute('aria-label', 'Роль пользователя');
+    for (const [value, label] of Object.entries(labels.role)) {
+      const option = node('option', '', label);
+      option.value = value;
+      option.selected = user.role === value;
+      roleSelect.append(option);
+    }
+    const saveRole = node('button', 'button button--accent', 'Сохранить роль');
+    saveRole.type = 'button';
+    saveRole.addEventListener('click', async () => {
+      saveRole.disabled = true;
+      try {
+        await callApi(`/admin/users/${user.id}/role`, { method: 'PATCH', body: { role: roleSelect.value } });
+        showToast(`Роль изменена: ${labels.role[roleSelect.value]}`);
+        await loadAdminUser(user.id);
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        saveRole.disabled = false;
+      }
+    });
+    const blockReason = node('input');
+    blockReason.type = 'text';
+    blockReason.maxLength = 255;
+    blockReason.placeholder = 'Причина блокировки (необязательно)';
+    blockReason.setAttribute('aria-label', 'Причина блокировки');
+    const block = node('button', `button${user.is_blocked ? ' button--dark' : ' button--danger'}`, user.is_blocked ? 'Разблокировать' : 'Заблокировать');
+    block.type = 'button';
+    block.disabled = Number(user.id) === Number(state.user?.id);
+    block.title = block.disabled ? 'Нельзя заблокировать свой аккаунт' : '';
+    block.addEventListener('click', async () => {
+      const nextBlocked = !user.is_blocked;
+      if (nextBlocked && !window.confirm(`Заблокировать аккаунт ${user.full_name}?`)) return;
+      block.disabled = true;
+      try {
+        await callApi(`/admin/users/${user.id}/block`, {
+          method: 'PATCH',
+          body: { is_blocked: nextBlocked, reason: nextBlocked ? blockReason.value.trim() : '' },
+        });
+        showToast(nextBlocked ? 'Аккаунт заблокирован' : 'Аккаунт разблокирован');
+        await loadAdminUser(user.id);
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        block.disabled = false;
+      }
+    });
+    actions.append(roleSelect, saveRole, blockReason, block);
+    detail.append(actions);
+
+    detail.append(node('h4', 'user-detail__section-title', `Заявки и обращения (${user.requests?.length || 0})`));
+    const requests = node('div', 'user-detail__requests');
+    (user.requests || []).forEach((request) => {
+      const row = node('article', 'user-request-row');
+      row.append(node('strong', '', `№${request.id} · ${labels.requestType[request.type] || request.type} · ${labels.status[request.status] || request.status}`));
+      const date = new Date(request.created_at);
+      if (!Number.isNaN(date.getTime())) row.append(node('time', '', new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium' }).format(date)));
+      if (request.message) row.append(node('p', '', request.message));
+      requests.append(row);
+    });
+    if (!(user.requests || []).length) requests.append(node('p', 'user-detail__empty', 'У пользователя пока нет заявок и обращений.'));
+    detail.append(requests);
+  } catch (error) {
+    detail.replaceChildren(node('p', 'panel-message', error.message));
   }
 }
 
@@ -596,11 +1382,14 @@ $('#filters-reset').addEventListener('click', () => {
   $('#filters').reset();
   loadCars();
 });
-$('#auth-open').addEventListener('click', () => {
-  setAuthMode('login');
+function openAuth(mode = 'login') {
   $('#auth-form').reset();
+  setAuthMode(mode);
   $('#auth-dialog').showModal();
-});
+}
+$('#auth-open').addEventListener('click', () => openAuth());
+$('#cabinet-signin').addEventListener('click', () => openAuth());
+$('#cabinet-register').addEventListener('click', () => openAuth('register'));
 $$('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
 $('#auth-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -615,6 +1404,16 @@ $('#auth-form').addEventListener('submit', async (event) => {
     setSignedIn(data.user, data.token);
     $('#auth-dialog').close();
     form.reset();
+    if (pendingRequest) {
+      const { type, car } = pendingRequest;
+      pendingRequest = null;
+      openRequest(type, car);
+      return;
+    }
+    if (page !== 'cabinet') {
+      location.assign('/cabinet');
+      return;
+    }
     showToast(`Здравствуйте, ${data.user.full_name}!`);
   } catch (error) {
     setMessage('#auth-message', error.message);
@@ -624,13 +1423,109 @@ $('#auth-form').addEventListener('submit', async (event) => {
 });
 
 $('#logout').addEventListener('click', () => {
+  pendingRequest = null;
   clearSession();
   showToast('Вы вышли из личного кабинета');
 });
-$('#dashboard-open').addEventListener('click', () => openDashboard());
+$('#auth-dialog').addEventListener('close', () => {
+  if (!state.user) pendingRequest = null;
+});
+$('#avatar-file').addEventListener('change', async event => {
+  const file = event.currentTarget.files[0];
+  event.currentTarget.value = '';
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    setMessage('#profile-message', 'Выберите JPEG, PNG или WebP размером до 5 МБ.');
+    return;
+  }
+  const data = new FormData();
+  data.append('avatar', file);
+  setMessage('#profile-message', 'Загружаем фото…');
+  try {
+    const response = await fetch('/api/auth/me/avatar', {
+      method: 'POST', headers: { Authorization: `Bearer ${state.token}` }, body: data,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Не удалось загрузить фото');
+    state.user = result.user;
+    refreshAvatars();
+    setMessage('#profile-message', 'Фото обновлено', true);
+  } catch (error) {
+    setMessage('#profile-message', error.message);
+  }
+});
+$('#avatar-remove').addEventListener('click', async () => {
+  try {
+    const result = await callApi('/auth/me/avatar', { method: 'DELETE' });
+    state.user = result.user;
+    refreshAvatars();
+    setMessage('#profile-message', 'Фото удалено', true);
+  } catch (error) {
+    setMessage('#profile-message', error.message);
+  }
+});
+$('#support-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = $('#support-message').value.trim();
+  if (!message) return;
+  const button = $('button[type="submit"]', form);
+  button.disabled = true;
+  setMessage('#support-status');
+  try {
+    await callApi('/requests/support', { method: 'POST', body: { message } });
+    form.reset();
+    await loadSupport();
+    showToast('Сообщение отправлено в поддержку');
+  } catch (error) {
+    setMessage('#support-status', error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+$('#support-notifications').addEventListener('click', enableSupportNotifications);
+$('#staff-notifications').addEventListener('click', enableSupportNotifications);
 $('#request-status-filter').addEventListener('change', loadRequests);
+$('#request-type-filter').addEventListener('change', loadRequests);
+$('#queue-refresh').addEventListener('click', loadRequests);
+$('#profile-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = $('button[type="submit"]', event.currentTarget);
+  button.disabled = true;
+  setMessage('#profile-message');
+  try {
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    const result = await callApi('/auth/me', { method: 'PATCH', body });
+    state.user = result.user;
+    $('#dashboard-user').textContent = `${state.user.full_name} · ${state.user.email}`;
+    showToast('Данные профиля сохранены');
+    loadProfile();
+  } catch (error) {
+    setMessage('#profile-message', error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 $('#car-create').addEventListener('click', () => openCarEditor());
 $('#car-form').addEventListener('submit', submitCar);
+$('#car-photos').addEventListener('change', async event => {
+  const files = [...event.currentTarget.files];
+  event.currentTarget.value = '';
+  const message = $('#car-form-message');
+  message.textContent = '';
+  if (carPhotos.length + files.length > 8 || files.some(file => file.size > 5 * 1024 * 1024
+    || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+    message.textContent = 'Выберите до 8 фотографий JPEG, PNG или WebP размером до 5 МБ каждая.';
+    return;
+  }
+  try {
+    const photos = await Promise.all(files.map(readPhoto));
+    carPhotos.push(...photos);
+    renderCarPhotos();
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});
 $('#add-spec').addEventListener('click', () => addSpecRow());
 $('#user-lookup').addEventListener('submit', findUser);
 $$('[data-consultation]').forEach((button) => button.addEventListener('click', () => openRequest()));
@@ -650,11 +1545,18 @@ $('#request-form').addEventListener('submit', async (event) => {
   button.disabled = true;
   setMessage('#request-message-status');
   try {
-    await callApi('/requests', { method: 'POST', body });
+    const created = await callApi('/requests', { method: 'POST', body });
     $('#request-dialog').close();
     form.reset();
     state.carForRequest = null;
     showToast('Запрос отправлен. Специалист свяжется с вами.');
+    if (state.user) {
+      location.assign(`/cabinet?tab=my-requests&request=${created.id}`);
+    } else if (body.type === 'purchase') {
+      location.assign('/cabinet');
+    } else {
+      showToast('Войдите в кабинет, чтобы продолжить переписку с оператором.');
+    }
   } catch (error) {
     setMessage('#request-message-status', error.message);
   } finally {
@@ -677,6 +1579,14 @@ $$('.site-nav a').forEach((link) => link.addEventListener('click', () => {
 }));
 
 async function boot() {
+  try {
+    const response = await fetch('/img/cars/credits.json');
+    if (response.ok) photoCredits = await response.json();
+  } catch {
+  }
+  const heroCredit = photoCredit('/img/hero-r8-4k.jpg');
+  if (heroCredit) $('#hero-photo-credit')?.append(heroCredit);
+  syncNotificationButton();
   if (state.token) {
     try {
       setSignedIn(await callApi('/auth/me'));

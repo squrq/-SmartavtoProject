@@ -29,12 +29,35 @@ exports.register = [
 ];
 
 exports.login = [
-  body('email').isString().withMessage('Email должен быть текстом').bail()
-    .trim().isLength({ max: 120 }).isEmail().withMessage('Некорректный email').normalizeEmail(),
+  body().custom((value) => {
+    const identifier = value?.identifier ?? value?.email;
+    return typeof identifier === 'string' && identifier.trim().length > 0 && identifier.trim().length <= 120;
+  }).withMessage('Укажите email или номер телефона'),
+  body('identifier').optional().isString().trim().isLength({ min: 1, max: 120 }),
+  body('email').optional().isString().trim().isLength({ min: 1, max: 120 }),
   body('password').isString().withMessage('Пароль должен быть текстом').bail()
     .notEmpty().withMessage('Введите пароль')
     .custom((value) => Buffer.byteLength(value, 'utf8') <= 72)
     .withMessage('Пароль не должен превышать 72 байта в UTF-8'),
+];
+
+exports.profile = [
+  body('full_name').isString().withMessage('Имя должно быть текстом').bail()
+    .trim().isLength({ min: 2, max: 100 }).withMessage('Имя: 2–100 символов'),
+  body('email').isString().withMessage('Email должен быть текстом').bail()
+    .trim().isLength({ max: 120 }).isEmail().withMessage('Некорректный email').normalizeEmail(),
+  body('phone').isString().withMessage('Телефон должен быть текстом').bail()
+    .trim().matches(PHONE_RE).withMessage('Некорректный номер телефона').bail()
+    .custom((value) => {
+      const digits = normalizePhone(value).length;
+      return digits >= 10 && digits <= 15;
+    }).withMessage('Номер телефона должен содержать от 10 до 15 цифр')
+    .customSanitizer(normalizePhone),
+];
+
+exports.requestMessage = [
+  body('message').isString().withMessage('Сообщение должно быть текстом').bail()
+    .trim().isLength({ min: 1, max: 2000 }).withMessage('Сообщение: от 1 до 2000 символов'),
 ];
 
 exports.idParam = [param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt()];
@@ -59,7 +82,8 @@ exports.car = [
   body('model').isString().withMessage('Модель должна быть текстом').bail()
     .trim().isLength({ min: 1, max: 80 }),
   body('year').isInt({ min: 1990, max: 2100 }).toInt(),
-  body('price').isFloat({ gt: 0 }).toFloat(),
+  body('price').isFloat({ gt: 0, max: 9999999999 })
+    .withMessage('Цена должна быть больше 0 и не превышать 9 999 999 999 ₸').toFloat(),
   body('engine_volume').optional({ nullable: true }).isFloat({ min: 0, max: 10 }).toFloat(),
   body('horsepower').optional({ nullable: true }).isInt({ min: 1, max: 3000 }).toInt(),
   body('fuel').isString().isIn(['petrol', 'diesel', 'hybrid', 'electric']),
@@ -84,8 +108,9 @@ exports.car = [
   body('images').optional().isArray({ max: 8 }).withMessage('Можно добавить не более 8 фотографий')
     .bail().custom((images) => images.every((url) => typeof url === 'string'
       && url.length <= 1000
-      && (url.startsWith('/img/') || /^https:\/\//i.test(url))))
-    .withMessage('Фотографии должны быть HTTPS-ссылками или путями /img/'),
+      && (url.startsWith('/img/') || /^\/api\/car-photos\/[1-9]\d*$/.test(url)
+        || /^https:\/\//i.test(url))))
+    .withMessage('Фотографии должны быть HTTPS-ссылками, путями /img/ или загруженными в каталог'),
   body('images').optional().customSanitizer((images) => images.map((url) => url.trim())),
   body('specifications').optional().isArray({ max: 15 }).withMessage('Можно добавить не более 15 характеристик')
     .bail().customSanitizer((items) => items.map((item) => ({
@@ -132,11 +157,17 @@ exports.userPhoneQuery = [
     .trim().matches(PHONE_RE).withMessage('Некорректный номер телефона').bail()
     .custom((value) => {
       const digits = normalizePhone(value).length;
-      return digits >= 10 && digits <= 15;
-    }).withMessage('Номер телефона должен содержать от 10 до 15 цифр')
+      return digits >= 3 && digits <= 15;
+    }).withMessage('Для поиска введите не менее 3 цифр')
     .customSanitizer(normalizePhone),
 ];
 
 exports.userRole = [
   body('role').isString().isIn(USER_ROLES).withMessage('Роль должна быть user, operator или admin'),
+];
+
+exports.userBlock = [
+  body('is_blocked').isBoolean().withMessage('Укажите состояние блокировки').toBoolean(),
+  body('reason').optional({ values: 'falsy' }).isString().withMessage('Причина должна быть текстом').bail()
+    .trim().isLength({ max: 255 }).withMessage('Причина блокировки: не более 255 символов'),
 ];

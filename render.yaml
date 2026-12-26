@@ -6,7 +6,7 @@ services:
     region: frankfurt
     rootDir: smartavto
     buildCommand: npm ci && npm run build && npm test
-    startCommand: npm run db:migrate && npm start
+    startCommand: npm run db:migrate && npm run admin:bootstrap && npm run db:seed && npm run db:seed-catalog && npm start
     initialDeployHook: npm run db:seed
     healthCheckPath: /api/ready
     envVars:

@@ -1,5 +1,5 @@
 -- SmartAvto: схема БД (PostgreSQL), нормализована до 3НФ
-DROP TABLE IF EXISTS requests, car_images, cars, users, body_types, brands CASCADE;
+DROP TABLE IF EXISTS request_messages, requests, car_images, car_specifications, cars, users, body_types, brands CASCADE;
 
 CREATE TABLE brands (
   id   SERIAL PRIMARY KEY,
@@ -62,7 +62,18 @@ CREATE TABLE users (
   password_hash VARCHAR(100) NOT NULL,
   phone         VARCHAR(15) UNIQUE,
   role          VARCHAR(10) NOT NULL DEFAULT 'user' CHECK (role IN ('user','operator','admin')),
+  is_blocked    BOOLEAN NOT NULL DEFAULT FALSE,
+  blocked_at    TIMESTAMPTZ,
+  blocked_by    INT REFERENCES users(id) ON DELETE SET NULL,
+  block_reason  VARCHAR(255),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE user_avatars (
+  user_id      INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  content_type TEXT NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp')),
+  content      BYTEA NOT NULL CHECK (octet_length(content) <= 5242880),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE requests (
@@ -72,10 +83,19 @@ CREATE TABLE requests (
   name       VARCHAR(100) NOT NULL,
   phone      VARCHAR(25) NOT NULL,
   email      VARCHAR(120),
-  type       VARCHAR(15) NOT NULL CHECK (type IN ('purchase','consultation')),
+  type       VARCHAR(15) NOT NULL CHECK (type IN ('purchase','consultation','support')),
   message    TEXT,
+  assigned_operator_id INT REFERENCES users(id) ON DELETE SET NULL,
   status     VARCHAR(15) NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_progress','done','rejected')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE request_messages (
+  id              BIGSERIAL PRIMARY KEY,
+  request_id      INT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+  sender_user_id  INT REFERENCES users(id) ON DELETE SET NULL,
+  message         VARCHAR(2000) NOT NULL CHECK (length(trim(message)) BETWEEN 1 AND 2000),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Индексы для фильтров каталога и админ-списка
@@ -85,3 +105,6 @@ CREATE INDEX idx_cars_price    ON cars(price);
 CREATE INDEX idx_images_car    ON car_images(car_id);
 CREATE INDEX idx_car_specs_car ON car_specifications(car_id, sort_order);
 CREATE INDEX idx_requests_stat ON requests(status);
+CREATE INDEX idx_requests_user_created ON requests(user_id, created_at DESC);
+CREATE INDEX idx_requests_operator_status ON requests(assigned_operator_id, status);
+CREATE INDEX idx_request_messages_thread ON request_messages(request_id, created_at, id);

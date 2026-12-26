@@ -73,12 +73,18 @@ app.get('/api/health', healthController.health);
 app.get('/api/ready', healthController.ready);
 
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
+app.use('/api/car-photos', require('./routes/carPhotoRoutes'));
 app.use('/api/cars', require('./routes/carRoutes'));
 app.use('/api/requests', require('./routes/requestRoutes'));
 app.use('/api', require('./routes/referenceRoutes')); // /brands, /body-types, /stats
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
+app.get(['/catalog', '/cabinet'], (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
 
 app.use(notFound);
 app.use(errorHandler);

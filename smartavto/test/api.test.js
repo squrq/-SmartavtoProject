@@ -1,6 +1,7 @@
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
 
 const testSecret = 'smartavto-test-secret-that-is-long-enough';
 process.env.NODE_ENV = 'test';
@@ -15,6 +16,7 @@ const { pool } = require('../src/config/db');
 const Car = require('../src/models/carModel');
 const User = require('../src/models/userModel');
 const Request = require('../src/models/requestModel');
+const UserAvatar = require('../src/models/userAvatarModel');
 
 let server;
 let baseUrl;
@@ -132,6 +134,39 @@ test('request validation rejects phone numbers without enough digits', async () 
   assert.equal(data.code, 'VALIDATION_ERROR');
 });
 
+test('purchase requests require a signed-in customer and a car', async () => {
+  const response = await fetch(`${baseUrl}/api/requests`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Иван Иванов', phone: '77001234567', type: 'purchase' }),
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).message, /войдите в аккаунт и выберите автомобиль/i);
+});
+
+test('signed-in customers can open a support conversation', async () => {
+  const originals = { findById: User.findById, openSupport: Request.openSupport };
+  User.findById = async () => ({ id: 8, role: 'user', full_name: 'Айжан', phone: '77001234567', email: 'aizhan@example.kz' });
+  Request.openSupport = async (user, message) => {
+    assert.equal(user.id, 8);
+    assert.equal(message, 'Помогите с заявкой');
+    return { id: 42, user_id: user.id, type: 'support' };
+  };
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/requests/support`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Помогите с заявкой' }),
+    });
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).type, 'support');
+  } finally {
+    User.findById = originals.findById;
+    Request.openSupport = originals.openSupport;
+  }
+});
+
 test('invalid JSON returns a client error instead of an internal error', async () => {
   const response = await fetch(`${baseUrl}/api/auth/register`, {
     method: 'POST',
@@ -177,12 +212,12 @@ test('admin request status filters are validated before database access', async 
   }
 });
 
-test('admin can find users by normalized phone and assign an operator role', async () => {
-  const originals = { findById: User.findById, findByPhone: User.findByPhone, updateRole: User.updateRole };
+test('admin can find users by a partial normalized phone and assign an operator role', async () => {
+  const originals = { findById: User.findById, searchByPhone: User.searchByPhone, updateRole: User.updateRole };
   User.findById = async () => ({ id: 1, role: 'admin' });
-  User.findByPhone = async (phone) => {
-    assert.equal(phone, '77001234567');
-    return [{ id: 9, full_name: 'Айжан', email: 'aizhan@example.kz', phone, role: 'user' }];
+  User.searchByPhone = async (phone) => {
+    assert.equal(phone, '7705');
+    return [{ id: 9, full_name: 'Айжан', email: 'aizhan@example.kz', phone: '77000000000', role: 'user', is_blocked: false }];
   };
   User.updateRole = async (id, role, actorId) => {
     assert.equal(id, 9);
@@ -193,9 +228,11 @@ test('admin can find users by normalized phone and assign an operator role', asy
   try {
     const token = jwt.sign({ id: 1 }, testSecret, { expiresIn: '2h' });
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-    const lookup = await fetch(`${baseUrl}/api/admin/users?phone=%2B7%20700%20123%2045%2067`, { headers });
+    const lookup = await fetch(`${baseUrl}/api/admin/users?phone=%2B7%20705`, { headers });
     assert.equal(lookup.status, 200);
-    assert.equal((await lookup.json()).user.role, 'user');
+    const matches = await lookup.json();
+    assert.equal(matches.users.length, 1);
+    assert.equal(matches.users[0].role, 'user');
 
     const updated = await fetch(`${baseUrl}/api/admin/users/9/role`, {
       method: 'PATCH', headers, body: JSON.stringify({ role: 'operator' }),
@@ -204,6 +241,115 @@ test('admin can find users by normalized phone and assign an operator role', asy
     assert.equal((await updated.json()).user.role, 'operator');
   } finally {
     Object.assign(User, originals);
+  }
+});
+
+test('admin can open a user, edit profile data, and block the account', async () => {
+  const originals = {
+    findById: User.findById,
+    findAdminDetails: User.findAdminDetails,
+    updateProfile: User.updateProfile,
+    setBlocked: User.setBlocked,
+  };
+  User.findById = async () => ({ id: 1, role: 'admin' });
+  User.findAdminDetails = async (id) => ({
+    id: Number(id), full_name: 'Айжан', email: 'aizhan@example.kz', phone: '77000000000',
+    role: 'user', is_blocked: false, requests: [],
+  });
+  User.updateProfile = async (id, profile) => ({ id: Number(id), ...profile, role: 'user' });
+  User.setBlocked = async (id, isBlocked, reason, actorId) => {
+    assert.equal(Number(id), 9);
+    assert.equal(isBlocked, true);
+    assert.equal(reason, 'Спам');
+    assert.equal(actorId, 1);
+    return { outcome: 'updated', user: { id: 9, is_blocked: true } };
+  };
+  try {
+    const token = jwt.sign({ id: 1 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const details = await fetch(`${baseUrl}/api/admin/users/9`, { headers });
+    assert.equal(details.status, 200);
+    assert.equal((await details.json()).user.id, 9);
+
+    const profile = await fetch(`${baseUrl}/api/admin/users/9/profile`, {
+      method: 'PATCH', headers,
+      body: JSON.stringify({ full_name: 'Айжан Нур', email: 'aizhan.nur@example.kz', phone: '+7 700 000 00 00' }),
+    });
+    assert.equal(profile.status, 200);
+    assert.equal((await profile.json()).user.phone, '77000000000');
+
+    const blocked = await fetch(`${baseUrl}/api/admin/users/9/block`, {
+      method: 'PATCH', headers, body: JSON.stringify({ is_blocked: true, reason: 'Спам' }),
+    });
+    assert.equal(blocked.status, 200);
+    assert.equal((await blocked.json()).user.is_blocked, true);
+  } finally {
+    Object.assign(User, originals);
+  }
+});
+
+test('blocked accounts cannot use an existing session', async () => {
+  const original = User.findById;
+  User.findById = async () => ({ id: 8, role: 'user', is_blocked: true });
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(response.status, 403);
+    assert.match((await response.json()).message, /заблокирована/i);
+  } finally {
+    User.findById = original;
+  }
+});
+
+test('operators can accept, update, and answer their own request only', async () => {
+  const originals = {
+    findById: User.findById,
+    requestFindById: Request.findById,
+    assignOperator: Request.assignOperator,
+    updateStatus: Request.updateStatus,
+    addMessage: Request.addMessage,
+  };
+  User.findById = async () => ({ id: 4, role: 'operator' });
+  Request.assignOperator = async (id, operatorId) => {
+    assert.equal(Number(id), 21);
+    assert.equal(operatorId, 4);
+    return { outcome: 'assigned', request: { id: 21, assigned_operator_id: 4, status: 'in_progress' } };
+  };
+  Request.findById = async (id) => Number(id) === 21
+    ? { id: 21, user_id: 8, assigned_operator_id: 4, status: 'in_progress' }
+    : { id: 22, user_id: 9, assigned_operator_id: 5, status: 'in_progress' };
+  Request.updateStatus = async (id, status) => ({ id: Number(id), status });
+  Request.addMessage = async (id, senderId, role, message) => ({ id: 7, request_id: Number(id), sender_user_id: senderId, sender_role: role, message });
+  try {
+    const token = jwt.sign({ id: 4 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const accepted = await fetch(`${baseUrl}/api/requests/21/assign`, { method: 'POST', headers });
+    assert.equal(accepted.status, 200);
+    assert.equal((await accepted.json()).request.assigned_operator_id, 4);
+
+    const status = await fetch(`${baseUrl}/api/requests/21/status`, {
+      method: 'PATCH', headers, body: JSON.stringify({ status: 'done' }),
+    });
+    assert.equal(status.status, 200);
+    assert.equal((await status.json()).status, 'done');
+
+    const reply = await fetch(`${baseUrl}/api/requests/21/messages`, {
+      method: 'POST', headers, body: JSON.stringify({ message: 'Здравствуйте' }),
+    });
+    assert.equal(reply.status, 201);
+
+    const other = await fetch(`${baseUrl}/api/requests/22/messages`, {
+      method: 'POST', headers, body: JSON.stringify({ message: 'Ответ' }),
+    });
+    assert.equal(other.status, 403);
+  } finally {
+    Request.findById = originals.requestFindById;
+    Request.assignOperator = originals.assignOperator;
+    Request.updateStatus = originals.updateStatus;
+    Request.addMessage = originals.addMessage;
+    User.findById = originals.findById;
   }
 });
 
@@ -223,6 +369,89 @@ test('operators can work with customer requests but cannot assign account roles'
     assert.equal(forbidden.status, 403);
   } finally {
     Object.assign(User, originals);
+  }
+});
+
+test('users can sign in with a normalized phone number', async () => {
+  const originalQuery = db.query;
+  const passwordHash = await bcrypt.hash('password1', 4);
+  let queryParams;
+  db.query = async (_text, params) => {
+    queryParams = params;
+    return { rows: [{ id: 8, full_name: 'Айжан', email: 'aizhan@example.kz', phone: '77001234567', role: 'user', password_hash: passwordHash }] };
+  };
+  try {
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: '+7 (700) 123-45-67', password: 'password1' }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).user.phone, '77001234567');
+    assert.deepEqual(queryParams, ['77001234567']);
+  } finally {
+    db.query = originalQuery;
+  }
+});
+
+test('users can update their profile without changing role', async () => {
+  const originals = { findById: User.findById, updateProfile: User.updateProfile };
+  User.findById = async () => ({ id: 8, role: 'user' });
+  User.updateProfile = async (id, data) => ({ id, ...data, role: 'user' });
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const response = await fetch(`${baseUrl}/api/auth/me`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: 'Айжан Нур', email: 'aizhan.nur@example.kz', phone: '+7 700 123 45 67' }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.user.phone, '77001234567');
+    assert.equal(data.user.role, 'user');
+  } finally {
+    Object.assign(User, originals);
+  }
+});
+
+test('customers can view and reply to their own requests, not other users requests', async () => {
+  const originals = {
+    findById: User.findById,
+    requestFindById: Request.findById,
+    findAll: Request.findAll,
+    findMessages: Request.findMessages,
+    addMessage: Request.addMessage,
+  };
+  User.findById = async () => ({ id: 8, role: 'user' });
+  Request.findAll = async (_status, userId) => {
+    assert.equal(userId, 8);
+    return [{ id: 21, user_id: 8 }];
+  };
+  Request.findById = async (id) => Number(id) === 21 ? { id: 21, user_id: 8 } : { id: 22, user_id: 9 };
+  Request.findMessages = async () => [{ id: 1, sender_user_id: 8, message: 'Уточните комплектацию' }];
+  Request.addMessage = async (id, senderId, role, message) => ({ id: 2, request_id: Number(id), sender_user_id: senderId, sender_role: role, message });
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const mine = await fetch(`${baseUrl}/api/requests/mine`, { headers });
+    assert.equal(mine.status, 200);
+    assert.equal((await mine.json())[0].id, 21);
+
+    const thread = await fetch(`${baseUrl}/api/requests/21/messages`, { headers });
+    assert.equal(thread.status, 200);
+    const reply = await fetch(`${baseUrl}/api/requests/21/messages`, {
+      method: 'POST', headers, body: JSON.stringify({ message: 'Спасибо, уточню.' }),
+    });
+    assert.equal(reply.status, 201);
+
+    const forbidden = await fetch(`${baseUrl}/api/requests/22/messages`, { headers });
+    assert.equal(forbidden.status, 403);
+  } finally {
+    User.findById = originals.findById;
+    Request.findById = originals.requestFindById;
+    Request.findAll = originals.findAll;
+    Request.findMessages = originals.findMessages;
+    Request.addMessage = originals.addMessage;
   }
 });
 
@@ -253,6 +482,77 @@ test('protected admin routes reject missing and invalid JWTs', async () => {
     headers: { Authorization: 'Bearer not-a-valid-token' },
   });
   assert.equal(invalid.status, 401);
+});
+
+test('avatar upload, display, and removal use authenticated API routes', async () => {
+  const originals = {
+    findById: User.findById,
+    save: UserAvatar.save,
+    findByUserId: UserAvatar.findByUserId,
+    remove: UserAvatar.remove,
+  };
+  const avatarBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  let saved;
+  let removedUserId;
+  User.findById = async (id) => ({
+    id: Number(id), role: 'user', is_blocked: false,
+    full_name: 'Айжан', avatar_url: '/api/users/8/avatar?v=123',
+  });
+  UserAvatar.save = async (id, avatar) => { saved = { id, ...avatar }; };
+  UserAvatar.findByUserId = async (id) => Number(id) === 8
+    ? { content_type: 'image/png', content: avatarBytes } : null;
+  UserAvatar.remove = async (id) => { removedUserId = id; return true; };
+  try {
+    const unauthorized = await fetch(`${baseUrl}/api/auth/me/avatar`, { method: 'DELETE' });
+    assert.equal(unauthorized.status, 401);
+
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const form = new FormData();
+    form.append('avatar', new Blob([avatarBytes], { type: 'image/png' }), 'avatar.png');
+    const uploaded = await fetch(`${baseUrl}/api/auth/me/avatar`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form,
+    });
+    assert.equal(uploaded.status, 200);
+    assert.equal((await uploaded.json()).user.avatar_url, '/api/users/8/avatar?v=123');
+    assert.equal(saved.id, 8);
+    assert.equal(saved.contentType, 'image/png');
+    assert.deepEqual(saved.content, avatarBytes);
+
+    const displayed = await fetch(`${baseUrl}/api/users/8/avatar`);
+    assert.equal(displayed.status, 200);
+    assert.equal(displayed.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await displayed.arrayBuffer()), avatarBytes);
+
+    const removed = await fetch(`${baseUrl}/api/auth/me/avatar`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(removed.status, 200);
+    assert.equal(removedUserId, 8);
+  } finally {
+    Object.assign(User, { findById: originals.findById });
+    Object.assign(UserAvatar, originals);
+  }
+});
+
+test('avatar upload rejects a file whose bytes do not match its image type', async () => {
+  const originals = { findById: User.findById, save: UserAvatar.save };
+  User.findById = async () => ({ id: 8, role: 'user', is_blocked: false });
+  let saved = false;
+  UserAvatar.save = async () => { saved = true; };
+  try {
+    const token = jwt.sign({ id: 8 }, testSecret, { expiresIn: '2h' });
+    const form = new FormData();
+    form.append('avatar', new Blob(['not an image'], { type: 'image/png' }), 'avatar.png');
+    const response = await fetch(`${baseUrl}/api/auth/me/avatar`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form,
+    });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, 'BAD_REQUEST');
+    assert.equal(saved, false);
+  } finally {
+    User.findById = originals.findById;
+    UserAvatar.save = originals.save;
+  }
 });
 
 test('inverted price ranges return a validation error', async () => {
