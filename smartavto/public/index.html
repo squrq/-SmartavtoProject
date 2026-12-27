@@ -146,26 +146,25 @@
         <button class="button button--accent" type="submit">Сохранить профиль</button>
       </form>
     </section>
-    <section class="dashboard-panel hidden" id="my-requests-panel" aria-label="Мои обращения">
-      <div class="panel-heading"><div><h3>Мои обращения</h3><p>История покупок, консультаций и завершённых разговоров с поддержкой.</p></div><button class="button button--accent" type="button" data-consultation>Новая консультация</button></div>
+    <section class="dashboard-panel hidden" id="my-requests-panel" aria-label="Покупки и заявки">
+      <div class="panel-heading"><div><h3>Покупки и заявки</h3><p>Заявки на автомобили и консультации по ним. Переписка находится внутри каждой заявки.</p></div><button class="button button--accent" type="button" data-consultation>Новая консультация</button></div>
       <p class="panel-message" id="my-requests-status" role="status"></p>
       <div class="request-list" id="my-request-list"></div>
     </section>
-    <section class="dashboard-panel hidden" id="support-panel" aria-label="Открытые чаты">
-      <div class="panel-heading"><div><h3>Открытые чаты</h3><p>Переключайтесь между консультациями, покупками и обращениями в поддержку.</p></div></div>
+    <section class="dashboard-panel hidden" id="support-panel" aria-label="Поддержка">
+      <div class="panel-heading"><div><h3>Поддержка</h3><p>Обращения по сайту и аккаунту. Консультации по автомобилям находятся во вкладке «Покупки и заявки».</p></div></div>
       <div class="support-chat">
         <div class="support-chat__layout">
-          <aside class="support-chat__sidebar" aria-label="Список открытых чатов">
-            <div class="support-chat__sidebar-heading"><span>Все открытые</span><span class="support-chat__count" id="support-conversation-count">0</span></div>
+          <aside class="support-chat__sidebar" aria-label="Обращения в поддержку">
+            <div class="support-chat__sidebar-heading"><span id="support-open-heading">Открытые обращения</span><span class="support-chat__count" id="support-conversation-count">0</span></div>
             <button class="support-chat__new" id="support-new-chat" type="button">+ Новое обращение</button>
             <p class="support-chat__limit" id="support-limit-note">Можно держать открытыми до 3 обращений. Когда оператор закроет одно, вы сможете создать новое.</p>
-            <section class="support-chat__group" aria-labelledby="support-consultations-heading">
-              <div class="support-chat__group-heading"><span id="support-consultations-heading">Консультации и автомобили</span><span class="support-chat__count" id="support-consultations-count">0</span></div>
-              <div class="support-chat__conversations" id="support-consultations-list"></div>
+            <section class="support-chat__group" aria-labelledby="support-open-heading">
+              <div class="support-chat__conversations" id="support-open-list"></div>
             </section>
-            <section class="support-chat__group" aria-labelledby="support-requests-heading">
-              <div class="support-chat__group-heading"><span id="support-requests-heading">Обращения в поддержку</span><span class="support-chat__count" id="support-requests-count">0</span></div>
-              <div class="support-chat__conversations" id="support-requests-list"></div>
+            <section class="support-chat__group" aria-labelledby="support-history-heading">
+              <div class="support-chat__group-heading"><span id="support-history-heading">История</span><span class="support-chat__count" id="support-history-count">0</span></div>
+              <div class="support-chat__conversations" id="support-history-list"></div>
             </section>
           </aside>
           <div class="support-chat__main">

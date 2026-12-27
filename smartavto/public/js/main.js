@@ -13,6 +13,7 @@ let photoCredits = {};
 let pendingRequest = null;
 let requestedThread = new URLSearchParams(location.search).get('request');
 let supportUnreadMessages = 0;
+let requestUnreadMessages = 0;
 let watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
 let selectedSupportRequestId = null;
 let supportConversations = [];
@@ -24,6 +25,9 @@ const staffMessageIds = new Map();
 const supportMessageIds = new Map();
 const supportUnreadByRequest = new Map();
 const supportConversationStates = new Map();
+const requestMessageIds = new Map();
+const requestUnreadById = new Map();
+const requestConversationStates = new Map();
 const labels = {
   fuel: { petrol: 'Бензин', diesel: 'Дизель', hybrid: 'Гибрид', electric: 'Электро' },
   transmission: { automatic: 'Автомат', manual: 'Механика' },
@@ -166,6 +170,20 @@ function updateSupportUnread() {
   }
   badge.hidden = supportUnreadMessages < 1;
   badge.textContent = supportUnreadMessages > 9 ? '9+' : String(supportUnreadMessages);
+}
+
+function updateMyRequestsUnread() {
+  requestUnreadMessages = [...requestUnreadById.values()].reduce((total, count) => total + count, 0);
+  const tab = $('.dashboard-tab[data-tab="my-requests"]');
+  if (!tab) return;
+  let badge = $('.dashboard-tab__badge', tab);
+  if (!badge) {
+    badge = node('span', 'dashboard-tab__badge');
+    badge.setAttribute('aria-label', 'Новые сообщения по заявкам');
+    tab.append(badge);
+  }
+  badge.hidden = requestUnreadMessages < 1;
+  badge.textContent = requestUnreadMessages > 9 ? '9+' : String(requestUnreadMessages);
 }
 
 function updateStaffUnread() {
@@ -492,8 +510,56 @@ function openRequest(type = 'consultation', car = null, trigger = null) {
   $('#request-dialog').showModal();
 }
 
-function startConsultation() {
-  location.assign('/cabinet?tab=support&new=1');
+async function startConsultation(event) {
+  if (!state.user) {
+    location.assign('/cabinet?tab=my-requests');
+    return;
+  }
+  const trigger = event?.currentTarget;
+  if (trigger?.disabled) return;
+  const phone = String(state.user.phone || '').trim();
+  if (phone.replace(/\D/g, '').length < 10) {
+    showToast('Добавьте номер телефона в профиле, чтобы записаться на консультацию.', true);
+    location.assign('/cabinet?tab=profile');
+    return;
+  }
+  if (trigger) {
+    trigger.disabled = true;
+    trigger.dataset.previousLabel = trigger.textContent;
+    trigger.textContent = 'Создаём консультацию…';
+  }
+  try {
+    const currentRequests = await callApi('/requests/mine');
+    const existing = currentRequests.find(request => request.type === 'consultation'
+      && !request.car_id && ['new', 'in_progress'].includes(request.status));
+    if (existing) {
+      location.assign(`/cabinet?tab=my-requests&request=${existing.id}`);
+      return;
+    }
+    const request = await callApi('/requests', {
+      method: 'POST',
+      body: {
+        name: state.user.full_name,
+        phone,
+        email: state.user.email || undefined,
+        type: 'consultation',
+        message: 'Прошу связаться со мной для консультации по выбору автомобиля.',
+      },
+    });
+    location.assign(`/cabinet?tab=my-requests&request=${request.id}`);
+  } catch (error) {
+    if (error.requestId) {
+      location.assign(`/cabinet?tab=my-requests&request=${error.requestId}`);
+    } else {
+      showToast(error.message || 'Не удалось создать консультацию.', true);
+    }
+  } finally {
+    if (trigger?.isConnected) {
+      trigger.disabled = false;
+      trigger.textContent = trigger.dataset.previousLabel || 'Новая консультация';
+      delete trigger.dataset.previousLabel;
+    }
+  }
 }
 
 async function createPurchaseRequest(car, trigger) {
@@ -569,6 +635,13 @@ function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 
       badge.setAttribute('aria-label', 'Новые сообщения');
       badge.hidden = supportUnreadMessages < 1;
       badge.textContent = supportUnreadMessages > 9 ? '9+' : String(supportUnreadMessages);
+      button.append(badge);
+    }
+    if (id === 'my-requests') {
+      const badge = node('span', 'dashboard-tab__badge');
+      badge.setAttribute('aria-label', 'Новые сообщения по заявкам');
+      badge.hidden = requestUnreadMessages < 1;
+      badge.textContent = requestUnreadMessages > 9 ? '9+' : String(requestUnreadMessages);
       button.append(badge);
     }
     if (id === 'requests') {
@@ -779,6 +852,8 @@ async function loadRequestThread(request, container) {
     const messages = await callApi(`/requests/${request.id}/messages`);
     if (isConversationVisible(request.id)) {
       await callApi(`/requests/${request.id}/read`, { method: 'POST' });
+      requestUnreadById.delete(String(request.id));
+      updateMyRequestsUnread();
     }
     container.replaceChildren();
     container.dataset.status = request.status;
@@ -857,11 +932,10 @@ async function loadMyRequests() {
   const status = $('#my-requests-status');
   status.textContent = 'Загружаем обращения…';
   try {
-    const requests = (await callApi('/requests/mine')).filter(request => request.type !== 'support'
-      || ['done', 'rejected'].includes(request.status));
+    const requests = (await callApi('/requests/mine')).filter(request => request.type !== 'support');
     const list = $('#my-request-list');
     list.replaceChildren();
-    status.textContent = requests.length ? `Мои обращения: ${requests.length}` : 'Пока обращений нет. Вы можете записаться на консультацию.';
+    status.textContent = requests.length ? `Покупок и консультаций: ${requests.length}` : 'Пока нет заявок на автомобиль или консультаций. Выберите машину в каталоге или начните консультацию.';
     for (const request of requests) {
       const card = createRequestCard(request);
       list.append(card);
@@ -891,7 +965,8 @@ function updateSupportNewButton(requests) {
   const button = $('#support-new-chat');
   const note = $('#support-limit-note');
   if (!button || !note) return;
-  const openSupportCount = requests.filter(request => request.type === 'support').length;
+  const openSupportCount = requests.filter(request => request.type === 'support'
+    && ['new', 'in_progress'].includes(request.status)).length;
   const limitReached = openSupportCount >= MAX_OPEN_SUPPORT_CONVERSATIONS;
   button.disabled = limitReached;
   button.textContent = limitReached ? `Открыто обращений: ${openSupportCount} из ${MAX_OPEN_SUPPORT_CONVERSATIONS}` : '+ Новое обращение';
@@ -909,18 +984,17 @@ function updateSupportUnreadTotal() {
 
 function renderSupportConversations(requests, selectedId = selectedSupportRequestId) {
   const count = $('#support-conversation-count');
-  const consultationList = $('#support-consultations-list');
-  const supportList = $('#support-requests-list');
-  if (!consultationList || !supportList || !count) return;
-  const consultations = requests.filter(request => request.type !== 'support');
-  const supportRequests = requests.filter(request => request.type === 'support');
-  count.textContent = String(requests.length);
-  $('#support-consultations-count').textContent = String(consultations.length);
-  $('#support-requests-count').textContent = String(supportRequests.length);
+  const openList = $('#support-open-list');
+  const historyList = $('#support-history-list');
+  if (!openList || !historyList || !count) return;
+  const openRequests = requests.filter(request => ['new', 'in_progress'].includes(request.status));
+  const history = requests.filter(request => !['new', 'in_progress'].includes(request.status));
+  count.textContent = String(openRequests.length);
+  $('#support-history-count').textContent = String(history.length);
   updateSupportNewButton(requests);
   [
-    { list: consultationList, requests: consultations, empty: 'Открытых консультаций пока нет.' },
-    { list: supportList, requests: supportRequests, empty: 'Нет открытых обращений в поддержку.' },
+    { list: openList, requests: openRequests, empty: 'Открытых обращений пока нет.' },
+    { list: historyList, requests: history, empty: 'Завершённых обращений пока нет.' },
   ].forEach(({ list, requests: groupRequests, empty }) => {
     list.replaceChildren();
     if (!groupRequests.length) {
@@ -934,9 +1008,7 @@ function renderSupportConversations(requests, selectedId = selectedSupportReques
       button.dataset.requestId = request.id;
       button.setAttribute('aria-pressed', String(String(request.id) === String(selectedId)));
       const unread = supportUnreadByRequest.get(String(request.id)) || 0;
-      const context = request.car || (request.type === 'support'
-        ? (request.manager_name ? `Оператор: ${request.manager_name}` : 'Команда SmartAvto')
-        : request.message || 'Обращение');
+      const context = request.manager_name ? `Оператор: ${request.manager_name}` : 'Команда SmartAvto';
       button.append(
         node('strong', '', `${title} · №${request.id}`),
         node('span', '', context),
@@ -957,17 +1029,17 @@ async function loadSupport(preferredId = selectedSupportRequestId) {
   list.replaceChildren(node('p', 'panel-message', 'Загружаем переписку…'));
   try {
     const requests = await callApi('/requests/mine');
-    const conversations = requests.filter(request => ['support', 'consultation', 'purchase'].includes(request.type)
-      && ['new', 'in_progress'].includes(request.status));
+    const conversations = requests.filter(request => request.type === 'support');
     if (supportNewConversation
-      && conversations.filter(request => request.type === 'support').length >= MAX_OPEN_SUPPORT_CONVERSATIONS) {
+      && conversations.filter(request => ['new', 'in_progress'].includes(request.status)).length >= MAX_OPEN_SUPPORT_CONVERSATIONS) {
       supportNewConversation = false;
       showToast('У вас уже 3 открытых обращения в поддержку. Новое можно начать после закрытия одного из них.', true);
     }
     supportConversations = conversations;
     if (!supportNewConversation) {
       const preferred = conversations.find(request => String(request.id) === String(preferredId));
-      selectedSupportRequestId = preferred ? String(preferred.id) : (conversations[0] ? String(conversations[0].id) : null);
+      const fallback = conversations.find(request => ['new', 'in_progress'].includes(request.status)) || conversations[0];
+      selectedSupportRequestId = preferred ? String(preferred.id) : (fallback ? String(fallback.id) : null);
     }
     renderSupportConversations(conversations, selectedSupportRequestId);
     const request = conversations.find(item => String(item.id) === String(selectedSupportRequestId));
@@ -984,6 +1056,9 @@ async function loadSupport(preferredId = selectedSupportRequestId) {
       $('#support-chat-status').textContent = supportNewConversation
         ? 'Новое обращение в поддержку'
         : 'Обычно отвечаем в течение рабочего дня';
+      $('#support-message').disabled = false;
+      $('#support-message').placeholder = 'Напишите сообщение…';
+      $('#support-form button[type="submit"]').disabled = false;
       if (supportNewConversation) $('#support-message').focus();
       watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
       return;
@@ -996,6 +1071,10 @@ async function loadSupport(preferredId = selectedSupportRequestId) {
     list.dataset.requestStatus = request.status;
     list.dataset.status = request.status;
     list.dataset.managerName = request.manager_name || '';
+    const isClosed = ['done', 'rejected'].includes(request.status);
+    $('#support-message').disabled = isClosed;
+    $('#support-message').placeholder = isClosed ? 'Обращение завершено' : 'Напишите сообщение…';
+    $('#support-form button[type="submit"]').disabled = isClosed;
     const lastMessageId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
     supportMessageIds.set(String(request.id), lastMessageId);
     supportConversationStates.set(String(request.id), { status: request.status, managerName: request.manager_name || '' });
@@ -1037,8 +1116,11 @@ async function refreshOpenThreads() {
         const requestId = thread.dataset.requestId;
         const request = requestsById.get(String(requestId));
         const messages = await callApi(`/requests/${requestId}/messages`);
-        if (isConversationVisible(requestId)) {
+        const visible = isConversationVisible(requestId);
+        if (visible) {
           await callApi(`/requests/${requestId}/read`, { method: 'POST' });
+          requestUnreadById.delete(String(requestId));
+          updateMyRequestsUnread();
         }
         $('.request-thread__messages', thread)?.replaceWith(renderThreadMessages(messages));
         const lastMessageId = Number(thread.dataset.lastMessageId || 0);
@@ -1059,6 +1141,8 @@ async function refreshOpenThreads() {
         if (request) {
           thread.dataset.status = request.status;
           thread.dataset.managerName = request.manager_name || '';
+          const statusLabel = $('.request-status-label', thread.closest('.request-card'));
+          if (statusLabel) statusLabel.textContent = labels.status[request.status] || 'Новая';
           const assigned = $('.request-thread__assigned', thread);
           if (assigned && request.manager_name) assigned.textContent = `Ваш оператор: ${request.manager_name}`;
           const closed = ['done', 'rejected'].includes(request.status);
@@ -1085,13 +1169,15 @@ async function refreshOpenThreads() {
       }
     }
 
-    let supportRequests = requests;
+    let ownedRequests = requests;
     if (isStaff) {
-      try { supportRequests = await callApi('/requests/mine'); } catch { supportRequests = []; }
+      try { ownedRequests = await callApi('/requests/mine'); } catch { ownedRequests = []; }
     }
-    const supportHistory = supportRequests.filter(request => ['support', 'consultation', 'purchase'].includes(request.type));
+    const supportHistory = ownedRequests.filter(request => request.type === 'support');
     const activeConversations = supportHistory.filter(request => ['new', 'in_progress'].includes(request.status));
-    supportConversations = activeConversations;
+    const customerRequests = ownedRequests.filter(request => request.type !== 'support');
+    const activeCustomerRequests = customerRequests.filter(request => ['new', 'in_progress'].includes(request.status));
+    supportConversations = supportHistory;
     const activeIds = new Set(activeConversations.map(request => String(request.id)));
     for (const id of supportUnreadByRequest.keys()) {
       if (!activeIds.has(id)) supportUnreadByRequest.delete(id);
@@ -1107,11 +1193,13 @@ async function refreshOpenThreads() {
     if (previousConversation && !['done', 'rejected'].includes(watchedSupport.status)
       && ['done', 'rejected'].includes(previousConversation.status)) {
       announce('Обращение завершено', `Чат №${previousConversation.id} перемещён в историю обращений.`, previousConversation.id);
+      watchedSupport.status = previousConversation.status;
     }
-    if (!supportNewConversation && !activeConversations.some(request => String(request.id) === String(selectedSupportRequestId))) {
-      selectedSupportRequestId = activeConversations[0] ? String(activeConversations[0].id) : null;
+    if (!supportNewConversation && !supportHistory.some(request => String(request.id) === String(selectedSupportRequestId))) {
+      const fallback = activeConversations[0] || supportHistory[0];
+      selectedSupportRequestId = fallback ? String(fallback.id) : null;
     }
-    renderSupportConversations(activeConversations, selectedSupportRequestId);
+    renderSupportConversations(supportHistory, selectedSupportRequestId);
     const supportList = $('#support-list');
     const supportTabOpen = $('.dashboard-tab[data-tab="support"]')?.classList.contains('is-active')
       && !$('#support-panel')?.classList.contains('hidden');
@@ -1167,20 +1255,70 @@ async function refreshOpenThreads() {
       }
     }
     updateSupportUnreadTotal();
-    renderSupportConversations(activeConversations, selectedSupportRequestId);
-    const activeSupport = activeConversations.find(request => String(request.id) === String(selectedSupportRequestId));
-    if (activeSupport && supportTabOpen && String(supportList.dataset.requestId) !== String(activeSupport.id) && !supportNewConversation) {
-      await loadSupport(activeSupport.id);
-    } else if (!activeSupport && !supportNewConversation
-      && (supportTabOpen || String(supportList.dataset.requestId) === String(watchedSupport.id))) {
+    renderSupportConversations(supportHistory, selectedSupportRequestId);
+    const selectedSupport = supportHistory.find(request => String(request.id) === String(selectedSupportRequestId));
+    if (selectedSupport && supportTabOpen && !supportNewConversation
+      && (String(supportList.dataset.requestId) !== String(selectedSupport.id)
+        || supportList.dataset.status !== selectedSupport.status)) {
+      await loadSupport(selectedSupport.id);
+    } else if (!selectedSupport && !supportNewConversation && supportTabOpen) {
       supportList.dataset.requestId = '';
       supportList.dataset.requestStatus = '';
       supportList.dataset.status = '';
       supportList.dataset.lastMessageId = '0';
-      supportList.replaceChildren(node('p', 'support-chat__empty', 'Открытых чатов пока нет. Напишите ниже, чтобы начать разговор.'));
+      supportList.replaceChildren(node('p', 'support-chat__empty', 'Пока нет обращений. Напишите ниже, чтобы начать разговор с поддержкой.'));
       $('#support-operator').textContent = 'Команда SmartAvto';
       $('#support-chat-status').textContent = 'Обычно отвечаем в течение рабочего дня';
       watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
+    }
+
+    if (!isStaff) {
+      const customerIds = new Set(customerRequests.map(request => String(request.id)));
+      const activeCustomerIds = new Set(activeCustomerRequests.map(request => String(request.id)));
+      for (const id of requestUnreadById.keys()) {
+        if (!activeCustomerIds.has(id)) requestUnreadById.delete(id);
+      }
+      for (const id of requestMessageIds.keys()) {
+        if (!activeCustomerIds.has(id)) requestMessageIds.delete(id);
+      }
+      for (const id of requestConversationStates.keys()) {
+        if (!customerIds.has(id)) requestConversationStates.delete(id);
+      }
+      for (const request of customerRequests) {
+        const requestId = String(request.id);
+        const previous = requestConversationStates.get(requestId);
+        if (previous && previous.status !== request.status) {
+          announce(`Статус заявки №${request.id}`, labels.status[request.status] || request.status, requestId);
+        }
+        requestConversationStates.set(requestId, { status: request.status });
+      }
+      updateMyRequestsUnread();
+      for (const request of activeCustomerRequests) {
+        try {
+          const requestId = String(request.id);
+          const messages = await callApi(`/requests/${requestId}/messages`);
+          const visible = isConversationVisible(requestId);
+          if (visible) await callApi(`/requests/${requestId}/read`, { method: 'POST' });
+          const latestId = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+          const knownId = requestMessageIds.get(requestId);
+          if (knownId === undefined) {
+            requestMessageIds.set(requestId, latestId);
+          } else {
+            const incoming = messages.filter(message => Number(message.id) > knownId
+              && Number(message.sender_user_id) !== Number(state.user.id));
+            if (incoming.length && !visible) {
+              const latest = incoming[incoming.length - 1];
+              requestUnreadById.set(requestId, (requestUnreadById.get(requestId) || 0) + incoming.length);
+              updateMyRequestsUnread();
+              announce(`Новое сообщение по заявке №${request.id}`, latest.message, requestId);
+            }
+            if (visible) requestUnreadById.delete(requestId);
+            requestMessageIds.set(requestId, Math.max(knownId, latestId));
+            updateMyRequestsUnread();
+          }
+        } catch {
+        }
+      }
     }
 
     if (!isStaff) return;
@@ -1909,6 +2047,10 @@ $('#support-form').addEventListener('submit', async event => {
   try {
     let requestId = selectedSupportRequestId;
     if (requestId && !supportNewConversation) {
+      const selected = supportConversations.find(request => String(request.id) === String(requestId));
+      if (!selected || ['done', 'rejected'].includes(selected.status)) {
+        throw new Error('Завершённое обращение доступно только для просмотра. Начните новое обращение.');
+      }
       await callApi(`/requests/${requestId}/messages`, { method: 'POST', body: { message } });
     } else {
       const created = await callApi('/requests/support', {
@@ -1924,7 +2066,8 @@ $('#support-form').addEventListener('submit', async event => {
   } catch (error) {
     setMessage('#support-status', error.message);
   } finally {
-    button.disabled = false;
+    const selected = supportConversations.find(request => String(request.id) === String(selectedSupportRequestId));
+    button.disabled = Boolean(selected && ['done', 'rejected'].includes(selected.status) && !supportNewConversation);
   }
 });
 $('#support-new-chat').addEventListener('click', () => {
@@ -1939,6 +2082,9 @@ $('#support-new-chat').addEventListener('click', () => {
   list.replaceChildren(node('p', 'support-chat__empty', 'Напишите первое сообщение, чтобы начать новое обращение.'));
   $('#support-operator').textContent = 'Команда SmartAvto';
   $('#support-chat-status').textContent = 'Новое обращение в поддержку';
+  $('#support-message').disabled = false;
+  $('#support-message').placeholder = 'Напишите сообщение…';
+  $('#support-form button[type="submit"]').disabled = false;
   $('#support-message').focus();
 });
 $('#support-notifications').addEventListener('click', enableSupportNotifications);

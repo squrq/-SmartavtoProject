@@ -2,7 +2,7 @@ const db = require('../config/db');
 
 const create = async (d) => {
   const values = [d.car_id ?? null, d.user_id ?? null, d.name, d.phone, d.email ?? null, d.type, d.message ?? null];
-  if (d.type !== 'purchase' || !d.user_id) {
+  if (!['purchase', 'consultation'].includes(d.type) || !d.user_id) {
     return (await db.query(
       `INSERT INTO requests (car_id, user_id, name, phone, email, type, message)
        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`, values)).rows[0];
@@ -13,17 +13,32 @@ const create = async (d) => {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock($1, $2)', [347203, d.user_id]);
     const existing = (await client.query(
-      `SELECT id FROM requests
-       WHERE user_id = $1 AND type = 'purchase' AND car_id IS NOT NULL
-         AND status IN ('new', 'in_progress')
-       ORDER BY created_at DESC, id DESC LIMIT 1`, [d.user_id])).rows[0];
+      d.type === 'purchase'
+        ? `SELECT id FROM requests
+           WHERE user_id = $1 AND type = 'purchase' AND car_id IS NOT NULL
+             AND status IN ('new', 'in_progress')
+           ORDER BY created_at DESC, id DESC LIMIT 1`
+        : `SELECT id FROM requests
+           WHERE user_id = $1 AND type = 'consultation'
+             AND car_id IS NOT DISTINCT FROM $2
+             AND status IN ('new', 'in_progress')
+           ORDER BY created_at DESC, id DESC LIMIT 1`,
+      d.type === 'purchase' ? [d.user_id] : [d.user_id, d.car_id ?? null])).rows[0];
     if (existing) {
       await client.query('COMMIT');
-      return { outcome: 'open_purchase_exists', request_id: existing.id };
+      return {
+        outcome: d.type === 'purchase' ? 'open_purchase_exists' : 'open_consultation_exists',
+        request_id: existing.id,
+      };
     }
     const created = (await client.query(
       `INSERT INTO requests (car_id, user_id, name, phone, email, type, message)
        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`, values)).rows[0];
+    if (d.message) {
+      await client.query(
+        `INSERT INTO request_messages (request_id, sender_user_id, message)
+         VALUES ($1, $2, $3)`, [created.id, d.user_id, d.message]);
+    }
     await client.query('COMMIT');
     return created;
   } catch (error) {

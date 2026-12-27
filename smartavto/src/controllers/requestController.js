@@ -14,6 +14,13 @@ exports.create = asyncHandler(async (req, res) => {
       request_id: created.request_id,
     });
   }
+  if (created.outcome === 'open_consultation_exists') {
+    return res.status(409).json({
+      message: 'У вас уже есть открытая консультация по этому запросу. Продолжите переписку в кабинете.',
+      code: 'OPEN_CONSULTATION_EXISTS',
+      request_id: created.request_id,
+    });
+  }
   res.status(201).json(created);
 });
 
