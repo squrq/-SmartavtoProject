@@ -1,7 +1,10 @@
 const { body, param, query } = require('express-validator');
 
 const PHONE_RE = /^\+?[0-9\s()-]+$/;
-const CAR_SORTS = ['price_asc', 'price_desc', 'year_desc', 'newest'];
+const CAR_SORTS = [
+  'price_asc', 'price_desc', 'year_asc', 'year_desc',
+  'mileage_asc', 'mileage_desc', 'horsepower_asc', 'horsepower_desc', 'newest',
+];
 const REQUEST_STATUSES = ['new', 'in_progress', 'done', 'rejected'];
 const USER_ROLES = ['user', 'operator', 'admin'];
 const EMAIL_NORMALIZE_OPTIONS = {
@@ -73,12 +76,32 @@ exports.idParam = [param('id').isInt({ min: 1 }).withMessage('Некоррект
 exports.carQuery = [
   query('brand').optional().isString().withMessage('brand должен быть числом').bail().isInt({ min: 1 }).toInt(),
   query('body').optional().isString().withMessage('body должен быть числом').bail().isInt({ min: 1 }).toInt(),
+  query('fuel').optional().isString().isIn(['petrol', 'diesel', 'hybrid', 'electric'])
+    .withMessage('Недопустимый тип топлива'),
+  query('transmission').optional().isString().isIn(['manual', 'automatic'])
+    .withMessage('Недопустимый тип коробки передач'),
+  query('condition').optional().isString().isIn(['new', 'used'])
+    .withMessage('Недопустимое состояние автомобиля'),
+  query('drive_type').optional().isString().isIn(['fwd', 'rwd', 'awd', '4wd'])
+    .withMessage('Недопустимый тип привода'),
   query('minPrice').optional().isString().withMessage('minPrice должен быть числом').bail()
     .isFloat({ min: 0 }).toFloat(),
   query('maxPrice').optional().isString().withMessage('maxPrice должен быть числом').bail()
     .isFloat({ min: 0 }).toFloat()
     .custom((maxPrice, { req }) => req.query.minPrice === undefined || maxPrice >= req.query.minPrice)
     .withMessage('maxPrice не может быть меньше minPrice'),
+  query('minYear').optional().isString().withMessage('minYear должен быть числом').bail()
+    .isInt({ min: 1900, max: 2100 }).toInt(),
+  query('maxYear').optional().isString().withMessage('maxYear должен быть числом').bail()
+    .isInt({ min: 1900, max: 2100 }).toInt()
+    .custom((maxYear, { req }) => req.query.minYear === undefined || maxYear >= req.query.minYear)
+    .withMessage('maxYear не может быть меньше minYear'),
+  query('minMileage').optional().isString().withMessage('minMileage должен быть числом').bail()
+    .isInt({ min: 0 }).toInt(),
+  query('maxMileage').optional().isString().withMessage('maxMileage должен быть числом').bail()
+    .isInt({ min: 0 }).toInt()
+    .custom((maxMileage, { req }) => req.query.minMileage === undefined || maxMileage >= req.query.minMileage)
+    .withMessage('maxMileage не может быть меньше minMileage'),
   query('q').optional().isString().withMessage('q должен быть текстом').bail().trim().isLength({ max: 60 }),
   query('sort').optional().isString().withMessage('sort должен быть текстом').bail()
     .isIn(CAR_SORTS).withMessage('Недопустимый параметр сортировки'),
