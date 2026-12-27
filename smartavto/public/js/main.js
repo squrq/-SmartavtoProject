@@ -421,7 +421,7 @@ async function openCarDetails(id) {
     standardSpecs.forEach(([name, value]) => addSpec(specs, name, value));
     (car.specifications || []).forEach((item) => addSpec(specs, item.name, item.value));
     content.append(specs);
-    const requestButton = node('button', 'button button--accent', 'Узнать условия покупки ↗');
+    const requestButton = node('button', 'button button--accent', 'Узнать условия покупки');
     requestButton.type = 'button';
     requestButton.addEventListener('click', () => openRequest('purchase', car));
     const chatButton = node('button', 'button button--quiet car-detail__chat-button', 'Спросить в чате');
