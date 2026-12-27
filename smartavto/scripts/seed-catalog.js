@@ -1,8 +1,14 @@
 require('dotenv').config();
 const { pool } = require('../src/config/db');
 const catalog = require('../db/catalog.json');
+const legacyDescriptions = require('../db/catalog-v1-descriptions.json');
 
-const seedName = 'catalog-50-v2';
+const seedName = 'catalog-50-v3';
+const legacySeedOverrides = {
+  'BMW|320i': { condition: 'used', mileage: 15000 },
+  'Kia|Rio': { condition: 'used', mileage: 0 },
+  'Tesla|Model 3': { condition: 'used', mileage: 8000 },
+};
 
 async function seedCatalog() {
   const client = await pool.connect();
@@ -32,15 +38,26 @@ async function seedCatalog() {
         car.seats, car.torque_nm, car.fuel_consumption, car.range_km,
         car.acceleration_seconds, car.top_speed_kmh, car.warranty_months,
       ];
+      const carKey = `${car.brand}|${car.model}`;
+      const legacyDescription = legacyDescriptions[carKey] || null;
+      const legacySeed = legacySeedOverrides[carKey] || car;
 
       if (id) {
-        // Existing administrator edits win; new catalog fields fill in the blanks.
+        // Keep administrator edits, while replacing only the exact v1 demo descriptions.
         await client.query(
           `UPDATE cars SET
              engine_volume = COALESCE(engine_volume, $6),
              horsepower = COALESCE(horsepower, $7),
              color = COALESCE(color, $11),
-             description = COALESCE(description, $12),
+             vehicle_condition = CASE
+               WHEN $25::text IS NOT NULL AND vehicle_condition = $25 THEN $14
+               ELSE vehicle_condition
+             END,
+             mileage = CASE WHEN $26::int IS NOT NULL AND mileage = $26 THEN $10 ELSE mileage END,
+             description = CASE
+               WHEN $27::text IS NOT NULL AND description = $27 THEN $12
+               ELSE COALESCE(description, $12)
+             END,
              trim = COALESCE(trim, $13),
              drive_type = COALESCE(drive_type, $15),
              doors = COALESCE(doors, $16),
@@ -51,7 +68,9 @@ async function seedCatalog() {
              acceleration_seconds = COALESCE(acceleration_seconds, $21),
              top_speed_kmh = COALESCE(top_speed_kmh, $22),
              warranty_months = COALESCE(warranty_months, $23)
-           WHERE id = $24`, [...values.slice(0, 23), id]);
+           WHERE id = $24`, [
+            ...values.slice(0, 23), id, legacySeed.condition, legacySeed.mileage, legacyDescription,
+          ]);
       } else {
         const { rows: [created] } = await client.query(
           `INSERT INTO cars (
