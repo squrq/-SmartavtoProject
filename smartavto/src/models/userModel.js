@@ -1,8 +1,9 @@
 const db = require('../config/db');
 
-const AVATAR_URL = `(SELECT '/api/users/' || avatar.user_id::text || '/avatar?v=' ||
-                           floor(EXTRACT(EPOCH FROM avatar.updated_at) * 1000)::bigint::text
-                    FROM user_avatars avatar WHERE avatar.user_id = users.id) AS avatar_url`;
+const avatarUrlFor = (userRef) => `(SELECT '/api/users/' || avatar.user_id::text || '/avatar?v=' ||
+                                        floor(EXTRACT(EPOCH FROM avatar.updated_at) * 1000)::bigint::text
+                                 FROM user_avatars avatar WHERE avatar.user_id = ${userRef}.id) AS avatar_url`;
+const AVATAR_URL = avatarUrlFor('users');
 
 const findByEmail = async (email) =>
   (await db.query(`SELECT users.*, ${AVATAR_URL} FROM users WHERE users.email = $1`, [email])).rows[0];
@@ -27,7 +28,7 @@ const findByPhone = async (phone) =>
 
 const searchByPhone = async (digits) =>
   (await db.query(
-    `SELECT u.id, u.full_name, u.email, u.phone, u.avatar_url, u.role, u.is_blocked, u.created_at,
+    `SELECT u.id, u.full_name, u.email, u.phone, ${avatarUrlFor('u')}, u.role, u.is_blocked, u.created_at,
             COUNT(r.id)::int AS requests_count
      FROM users u
      LEFT JOIN requests r ON r.user_id = u.id
@@ -39,7 +40,7 @@ const searchByPhone = async (digits) =>
 
 const findAdminDetails = async (id) => {
   const user = (await db.query(
-    `SELECT id, full_name, email, phone, role, is_blocked,
+    `SELECT id, full_name, email, phone, role, is_blocked, ${AVATAR_URL},
             blocked_at, blocked_by, block_reason, created_at
      FROM users WHERE id = $1`, [id])).rows[0];
   if (!user) return null;
