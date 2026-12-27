@@ -11,8 +11,11 @@ exports.create = asyncHandler(async (req, res) => {
 });
 
 exports.openSupport = asyncHandler(async (req, res) => {
-  const created = await Request.openSupport(req.user, req.body.message, req.body.new_conversation === true);
-  res.status(201).json(created);
+  const result = await Request.openSupport(req.user, req.body.message, req.body.new_conversation === true);
+  if (result.outcome === 'limit') {
+    throw new HttpError(409, 'Можно иметь до 3 открытых обращений в поддержку. После закрытия одного можно создать новое.');
+  }
+  res.status(201).json(result.request);
 });
 
 exports.list = asyncHandler(async (req, res) => {

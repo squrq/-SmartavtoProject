@@ -15,10 +15,15 @@ const findAll = async (status, userId = null) => {
   if (userId !== null) { params.push(userId); conditions.push(`r.user_id = $${params.length}`); }
   return (await db.query(
     `SELECT r.*, b.name || ' ' || c.model AS car,
+            COALESCE(first_message.message, r.message) AS conversation_preview,
             assigned.full_name AS manager_name,
             (SELECT image.url FROM car_images image WHERE image.car_id = r.car_id
              ORDER BY image.is_main DESC, image.id LIMIT 1) AS car_image
      FROM requests r
+     LEFT JOIN LATERAL (
+       SELECT message FROM request_messages
+       WHERE request_id = r.id ORDER BY created_at, id LIMIT 1
+     ) first_message ON TRUE
      LEFT JOIN cars c ON c.id = r.car_id
      LEFT JOIN brands b ON b.id = c.brand_id
      LEFT JOIN users assigned ON assigned.id = r.assigned_operator_id
@@ -42,6 +47,13 @@ async function openSupport(user, message, newConversation = false) {
          ORDER BY id DESC LIMIT 1`, [user.id])).rows[0];
     }
     if (!request) {
+      const { rows: [openCount] } = await client.query(
+        `SELECT COUNT(*)::int AS count FROM requests
+         WHERE user_id = $1 AND type = 'support' AND status IN ('new', 'in_progress')`, [user.id]);
+      if (openCount.count >= 3) {
+        await client.query('COMMIT');
+        return { outcome: 'limit' };
+      }
       request = (await client.query(
         `INSERT INTO requests (user_id, name, phone, email, type)
          VALUES ($1,$2,$3,$4,'support') RETURNING *`,
@@ -51,7 +63,7 @@ async function openSupport(user, message, newConversation = false) {
       'INSERT INTO request_messages (request_id, sender_user_id, message) VALUES ($1,$2,$3)',
       [request.id, user.id, message]);
     await client.query('COMMIT');
-    return request;
+    return { request };
   } catch (error) {
     try { await client.query('ROLLBACK'); } catch { /* connection may already be closed */ }
     throw error;

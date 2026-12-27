@@ -813,6 +813,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .support-chat__conversations { display: grid; gap: 5px; }
 .support-chat__new { width: 100%; min-height: 32px; margin: 0 0 7px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--accent-dark); font-size: 10px; font-weight: 700; text-align: left; }
 .support-chat__new:hover { background: var(--wash); }
+.support-chat__new:disabled { cursor: not-allowed; opacity: .62; }
+.support-chat__limit { margin: 0 4px 10px; color: var(--muted); font-size: 9px; line-height: 1.5; }
 .support-chat__conversation { display: grid; width: 100%; gap: 4px; padding: 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--ink); text-align: left; }
 .support-chat__conversation:hover { background: var(--wash); }
 .support-chat__conversation.is-active { border-color: var(--line); background: var(--wash); }

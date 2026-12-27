@@ -8,6 +8,7 @@ $$('[data-route]').forEach(link => {
   if (link.dataset.route === page) link.setAttribute('aria-current', 'page');
 });
 const state = { token: localStorage.getItem('smartavto-token'), user: null, carForRequest: null };
+const MAX_OPEN_SUPPORT_CONVERSATIONS = 3;
 let photoCredits = {};
 let pendingRequest = null;
 let requestedThread = new URLSearchParams(location.search).get('request');
@@ -794,11 +795,30 @@ async function loadMyRequests() {
 }
 
 function supportConversationTitle(request) {
+  if (request.type === 'support') {
+    const firstMessage = String(request.conversation_preview || request.message || '').replace(/\s+/g, ' ').trim();
+    if (firstMessage) return firstMessage.length > 38 ? `${firstMessage.slice(0, 37).trimEnd()}…` : firstMessage;
+  }
   return ({
     support: 'Обращение в поддержку',
     consultation: 'Консультация',
     purchase: 'Покупка автомобиля',
   })[request.type] || 'Обращение';
+}
+
+function updateSupportNewButton(requests) {
+  const button = $('#support-new-chat');
+  const note = $('#support-limit-note');
+  if (!button || !note) return;
+  const openSupportCount = requests.filter(request => request.type === 'support').length;
+  const limitReached = openSupportCount >= MAX_OPEN_SUPPORT_CONVERSATIONS;
+  button.disabled = limitReached;
+  button.textContent = limitReached ? `Открыто обращений: ${openSupportCount} из ${MAX_OPEN_SUPPORT_CONVERSATIONS}` : '+ Новое обращение';
+  if (limitReached) button.setAttribute('aria-describedby', 'support-limit-note');
+  else button.removeAttribute('aria-describedby');
+  note.textContent = limitReached
+    ? 'Лимит достигнут. Когда оператор закроет одно обращение, вы сможете создать новое.'
+    : `Можно держать открытыми до ${MAX_OPEN_SUPPORT_CONVERSATIONS} обращений. Когда оператор закроет одно, освободится место.`;
 }
 
 function updateSupportUnreadTotal() {
@@ -811,6 +831,7 @@ function renderSupportConversations(requests, selectedId = selectedSupportReques
   const count = $('#support-conversation-count');
   if (!list || !count) return;
   count.textContent = String(requests.length);
+  updateSupportNewButton(requests);
   list.replaceChildren();
   if (!requests.length) {
     list.append(node('p', 'support-chat__empty-list', 'Открытых чатов пока нет. Начните разговор в поле справа.'));
@@ -823,9 +844,12 @@ function renderSupportConversations(requests, selectedId = selectedSupportReques
     button.dataset.requestId = request.id;
     button.setAttribute('aria-pressed', String(String(request.id) === String(selectedId)));
     const unread = supportUnreadByRequest.get(String(request.id)) || 0;
+    const context = request.car || (request.type === 'support'
+      ? (request.manager_name ? `Оператор: ${request.manager_name}` : 'Команда SmartAvto')
+      : request.message || 'Обращение');
     button.append(
       node('strong', '', `${title} · №${request.id}`),
-      node('span', '', request.car || request.message || `${labels.status[request.status] || 'Открыто'}${request.manager_name ? ` · ${request.manager_name}` : ''}`),
+      node('span', '', context),
       node('small', '', unread ? `${unread} новых` : (labels.status[request.status] || 'Открыто')),
     );
     button.addEventListener('click', () => {
