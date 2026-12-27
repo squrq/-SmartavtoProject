@@ -849,7 +849,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .request-vehicle-share small, .request-vehicle-share strong { display: block; }
 .request-vehicle-share small { margin-bottom: 3px; color: var(--muted); font-size: 10px; }
 .request-vehicle-share strong { font-size: 13px; }
-.car-detail__actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 20px; }
+.car-detail__actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 20px; }
 .car-detail__actions .button { width: auto; min-height: 44px; }
 .toast-region { right: 18px; bottom: 18px; }
 .toast { max-width: min(360px, calc(100vw - 32px)); padding: 12px 15px; border-radius: 10px; font-size: 13px; }

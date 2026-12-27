@@ -422,14 +422,11 @@ async function openCarDetails(id) {
     standardSpecs.forEach(([name, value]) => addSpec(specs, name, value));
     (car.specifications || []).forEach((item) => addSpec(specs, item.name, item.value));
     content.append(specs);
-    const requestButton = node('button', 'button button--accent', 'Узнать условия покупки');
+    const requestButton = node('button', 'button button--accent', 'Обсудить автомобиль');
     requestButton.type = 'button';
     requestButton.addEventListener('click', () => openRequest('purchase', car));
-    const chatButton = node('button', 'button button--quiet car-detail__chat-button', 'Спросить в чате');
-    chatButton.type = 'button';
-    chatButton.addEventListener('click', () => openRequest('consultation', car));
     const actions = node('div', 'car-detail__actions');
-    actions.append(requestButton, chatButton);
+    actions.append(requestButton);
     content.append(actions);
     layout.append(visual, content);
     container.append(layout);
@@ -470,9 +467,9 @@ function openRequest(type = 'consultation', car = null) {
   }
   state.carForRequest = car;
   const isPurchase = type === 'purchase';
-  $('#request-title').textContent = isPurchase ? 'Заявка на покупку' : car ? 'Вопрос об автомобиле' : 'Записаться на консультацию';
+  $('#request-title').textContent = isPurchase ? 'Обсудить автомобиль' : car ? 'Вопрос об автомобиле' : 'Записаться на консультацию';
   $('#request-context').textContent = car
-    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. ${isPurchase ? 'Заявка появится в переписке с менеджером; оплата на сайте не производится.' : 'Выбранный автомобиль будет приложен к переписке с менеджером.'}`
+    ? `${car.brand} ${car.model} · ${formatPrice(car.price)}. ${isPurchase ? 'Вопрос появится в переписке с менеджером; оплату на сайте оформлять не нужно.' : 'Выбранный автомобиль будет приложен к переписке с менеджером.'}`
     : 'Оставьте контакты — специалист перезвонит и ответит на ваши вопросы.';
   $('#request-name').value = state.user?.full_name || '';
   $('#request-phone').value = state.user?.phone || '';
