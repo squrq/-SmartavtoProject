@@ -89,7 +89,6 @@ function paintAvatar(container, user) {
 
 function refreshAvatars() {
   const header = $('#header-account');
-  $('#nav-cabinet')?.classList.toggle('hidden', Boolean(state.user));
   header.classList.toggle('hidden', !state.user);
   if (!state.user) return;
   header.classList.add('avatar');

@@ -46,30 +46,34 @@ async function seedCatalog() {
         // Keep administrator edits, while replacing only the exact v1 demo descriptions.
         await client.query(
           `UPDATE cars SET
-             engine_volume = COALESCE(engine_volume, $6),
-             horsepower = COALESCE(horsepower, $7),
-             color = COALESCE(color, $11),
+             engine_volume = COALESCE(engine_volume, $1),
+             horsepower = COALESCE(horsepower, $2),
+             color = COALESCE(color, $3),
              vehicle_condition = CASE
-               WHEN $25::text IS NOT NULL AND vehicle_condition = $25 THEN $14
+               WHEN $4::text IS NOT NULL AND vehicle_condition = $4 THEN $5
                ELSE vehicle_condition
              END,
-             mileage = CASE WHEN $26::int IS NOT NULL AND mileage = $26 THEN $10 ELSE mileage END,
+             mileage = CASE WHEN $6::int IS NOT NULL AND mileage = $6 THEN $7 ELSE mileage END,
              description = CASE
-               WHEN $27::text IS NOT NULL AND description = $27 THEN $12
-               ELSE COALESCE(description, $12)
+               WHEN $8::text IS NOT NULL AND description = $8 THEN $9
+               ELSE COALESCE(description, $9)
              END,
-             trim = COALESCE(trim, $13),
-             drive_type = COALESCE(drive_type, $15),
-             doors = COALESCE(doors, $16),
-             seats = COALESCE(seats, $17),
-             torque_nm = COALESCE(torque_nm, $18),
-             fuel_consumption = COALESCE(fuel_consumption, $19),
-             range_km = COALESCE(range_km, $20),
-             acceleration_seconds = COALESCE(acceleration_seconds, $21),
-             top_speed_kmh = COALESCE(top_speed_kmh, $22),
-             warranty_months = COALESCE(warranty_months, $23)
-           WHERE id = $24`, [
-            ...values.slice(0, 23), id, legacySeed.condition, legacySeed.mileage, legacyDescription,
+             trim = COALESCE(trim, $10),
+             drive_type = COALESCE(drive_type, $11),
+             doors = COALESCE(doors, $12),
+             seats = COALESCE(seats, $13),
+             torque_nm = COALESCE(torque_nm, $14),
+             fuel_consumption = COALESCE(fuel_consumption, $15),
+             range_km = COALESCE(range_km, $16),
+             acceleration_seconds = COALESCE(acceleration_seconds, $17),
+             top_speed_kmh = COALESCE(top_speed_kmh, $18),
+             warranty_months = COALESCE(warranty_months, $19)
+           WHERE id = $20`, [
+            car.engine, car.horsepower, car.color,
+            legacySeed.condition, car.condition, legacySeed.mileage, car.mileage,
+            legacyDescription, car.description, car.trim, car.drive_type, car.doors,
+            car.seats, car.torque_nm, car.fuel_consumption, car.range_km,
+            car.acceleration_seconds, car.top_speed_kmh, car.warranty_months, id,
           ]);
       } else {
         const { rows: [created] } = await client.query(
