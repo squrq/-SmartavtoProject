@@ -1565,21 +1565,76 @@ $('#logout').addEventListener('click', () => {
 $('#auth-dialog').addEventListener('close', () => {
   if (!state.user) pendingRequest = null;
 });
-$('#avatar-file').addEventListener('change', async event => {
-  const file = event.currentTarget.files[0];
-  event.currentTarget.value = '';
-  if (!file) return;
+
+let avatarCropBitmap = null;
+let avatarCropZoom = 1;
+let avatarCropX = 0;
+let avatarCropY = 0;
+let avatarCropDrag = null;
+const AVATAR_CROP_SIZE = 512;
+const avatarCropCanvas = $('#avatar-crop-canvas');
+
+function drawAvatarCrop() {
+  if (!avatarCropBitmap) return;
+  const context = avatarCropCanvas.getContext('2d');
+  const baseScale = Math.max(
+    AVATAR_CROP_SIZE / avatarCropBitmap.width,
+    AVATAR_CROP_SIZE / avatarCropBitmap.height,
+  );
+  const scale = baseScale * avatarCropZoom;
+  const width = avatarCropBitmap.width * scale;
+  const height = avatarCropBitmap.height * scale;
+  const maxX = Math.max(0, (width - AVATAR_CROP_SIZE) / 2);
+  const maxY = Math.max(0, (height - AVATAR_CROP_SIZE) / 2);
+  avatarCropX = Math.max(-maxX, Math.min(maxX, avatarCropX));
+  avatarCropY = Math.max(-maxY, Math.min(maxY, avatarCropY));
+  context.clearRect(0, 0, AVATAR_CROP_SIZE, AVATAR_CROP_SIZE);
+  context.fillStyle = '#21171d';
+  context.fillRect(0, 0, AVATAR_CROP_SIZE, AVATAR_CROP_SIZE);
+  context.drawImage(
+    avatarCropBitmap,
+    (AVATAR_CROP_SIZE - width) / 2 + avatarCropX,
+    (AVATAR_CROP_SIZE - height) / 2 + avatarCropY,
+    width,
+    height,
+  );
+}
+
+function releaseAvatarCropBitmap() {
+  avatarCropBitmap?.close?.();
+  avatarCropBitmap = null;
+  avatarCropDrag = null;
+}
+
+function loadAvatarBitmap(file) {
+  if (typeof createImageBitmap === 'function') return createImageBitmap(file);
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Не удалось открыть это изображение.')); };
+    image.src = url;
+  });
+}
+
+function avatarCropToFile() {
+  return new Promise((resolve, reject) => {
+    avatarCropCanvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error('Не удалось подготовить фото. Попробуйте другое изображение.'));
+        return;
+      }
+      resolve(new File([blob], 'smartavto-avatar.jpg', { type: 'image/jpeg' }));
+    }, 'image/jpeg', 0.9);
+  });
+}
+
+async function uploadAvatar(file) {
   const status = $('#avatar-status');
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-    status.textContent = 'Выберите JPEG, PNG или WebP размером до 5 МБ.';
-    status.classList.remove('is-success');
-    status.classList.add('is-error');
-    return;
-  }
-  const data = new FormData();
-  data.append('avatar', file);
   const chooseButton = $('#avatar-choose');
   const removeButton = $('#avatar-remove');
+  const data = new FormData();
+  data.append('avatar', file);
   chooseButton.disabled = true;
   removeButton.disabled = true;
   status.textContent = 'Загружаем фото…';
@@ -1601,8 +1656,105 @@ $('#avatar-file').addEventListener('change', async event => {
     chooseButton.disabled = false;
     removeButton.disabled = !state.user?.avatar_url;
   }
+}
+
+$('#avatar-file').addEventListener('change', async event => {
+  const file = event.currentTarget.files[0];
+  event.currentTarget.value = '';
+  if (!file) return;
+  const status = $('#avatar-status');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    status.textContent = 'Выберите JPEG, PNG или WebP размером до 5 МБ.';
+    status.classList.remove('is-success');
+    status.classList.add('is-error');
+    return;
+  }
+  status.textContent = '';
+  status.classList.remove('is-success', 'is-error');
+  try {
+    releaseAvatarCropBitmap();
+    avatarCropBitmap = await loadAvatarBitmap(file);
+    avatarCropZoom = 1;
+    avatarCropX = 0;
+    avatarCropY = 0;
+    $('#avatar-crop-zoom').value = '1';
+    $('#avatar-crop-status').textContent = '';
+    drawAvatarCrop();
+    $('#avatar-crop-dialog').showModal();
+    $('#avatar-crop-zoom').focus();
+  } catch (error) {
+    status.textContent = error.message || 'Не удалось открыть это изображение.';
+    status.classList.remove('is-success');
+    status.classList.add('is-error');
+  }
 });
 $('#avatar-choose').addEventListener('click', () => $('#avatar-file').click());
+$('#avatar-crop-zoom').addEventListener('input', event => {
+  avatarCropZoom = Number(event.currentTarget.value);
+  drawAvatarCrop();
+});
+$('#avatar-crop-reset').addEventListener('click', () => {
+  avatarCropZoom = 1;
+  avatarCropX = 0;
+  avatarCropY = 0;
+  $('#avatar-crop-zoom').value = '1';
+  $('#avatar-crop-status').textContent = '';
+  drawAvatarCrop();
+});
+avatarCropCanvas.addEventListener('pointerdown', event => {
+  if (!avatarCropBitmap) return;
+  avatarCropDrag = {
+    pointerId: event.pointerId,
+    clientX: event.clientX,
+    clientY: event.clientY,
+    x: avatarCropX,
+    y: avatarCropY,
+  };
+  avatarCropCanvas.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+avatarCropCanvas.addEventListener('pointermove', event => {
+  if (!avatarCropDrag || avatarCropDrag.pointerId !== event.pointerId) return;
+  const ratio = avatarCropCanvas.width / avatarCropCanvas.getBoundingClientRect().width;
+  avatarCropX = avatarCropDrag.x + (event.clientX - avatarCropDrag.clientX) * ratio;
+  avatarCropY = avatarCropDrag.y + (event.clientY - avatarCropDrag.clientY) * ratio;
+  drawAvatarCrop();
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
+  avatarCropCanvas.addEventListener(type, () => { avatarCropDrag = null; });
+});
+avatarCropCanvas.addEventListener('keydown', event => {
+  const movement = event.shiftKey ? 28 : 8;
+  const directions = { ArrowLeft: [-movement, 0], ArrowRight: [movement, 0], ArrowUp: [0, -movement], ArrowDown: [0, movement] };
+  const delta = directions[event.key];
+  if (!delta) return;
+  event.preventDefault();
+  avatarCropX += delta[0];
+  avatarCropY += delta[1];
+  drawAvatarCrop();
+});
+$('#avatar-crop-dialog').addEventListener('close', () => {
+  releaseAvatarCropBitmap();
+  $('#avatar-crop-status').textContent = '';
+});
+$('#avatar-crop-save').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const cropStatus = $('#avatar-crop-status');
+  const closeButtons = $$('[data-close]', $('#avatar-crop-dialog'));
+  button.disabled = true;
+  closeButtons.forEach(closeButton => { closeButton.disabled = true; });
+  cropStatus.textContent = 'Подготавливаем фото…';
+  try {
+    const file = await avatarCropToFile();
+    $('#avatar-crop-dialog').close();
+    await uploadAvatar(file);
+  } catch (error) {
+    cropStatus.textContent = error.message || 'Не удалось подготовить фото.';
+  } finally {
+    button.disabled = false;
+    if ($('#avatar-crop-dialog').open) closeButtons.forEach(closeButton => { closeButton.disabled = false; });
+  }
+});
 $('#avatar-remove').addEventListener('click', async () => {
   const button = $('#avatar-remove');
   const status = $('#avatar-status');

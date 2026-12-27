@@ -899,6 +899,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .avatar-editor .avatar--large { width: 84px; height: 84px; }
 }
 
+.avatar-crop-dialog { width: min(92vw, 470px); text-align: center; }
+.avatar-crop-dialog .dialog__close { position: absolute; top: 20px; right: 20px; margin: 0; }
+.avatar-crop-dialog .eyebrow { justify-content: center; margin-top: 5px; }
+.avatar-crop-dialog h2 { margin-bottom: 7px; }
+.avatar-crop__intro { max-width: 340px; margin: 0 auto 18px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.avatar-crop__stage { width: min(66vw, 286px); aspect-ratio: 1; overflow: hidden; margin: 0 auto 15px; border: 3px solid var(--surface); border-radius: 50%; background: var(--surface-inset); box-shadow: 0 0 0 1px var(--line); touch-action: none; }
+.avatar-crop__stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.avatar-crop__stage canvas:active { cursor: grabbing; }
+.avatar-crop__stage canvas:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: -4px; }
+.avatar-crop__zoom { display: flex; align-items: center; gap: 12px; max-width: 330px; margin: 0 auto; color: var(--muted); }
+.avatar-crop__zoom input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.avatar-crop__hint { margin: 8px 0; color: var(--muted); font-size: 10px; }
+.avatar-crop__status { min-height: 16px; margin: 5px 0 9px; color: var(--accent-dark); font-size: 11px; }
+.avatar-crop__actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.avatar-crop__actions .button { min-height: 42px; }
+
+@media (max-width: 520px) {
+  .avatar-crop-dialog { padding: 28px 18px 20px; }
+  .avatar-crop-dialog .dialog__close { top: 14px; right: 14px; }
+  .avatar-crop__actions { justify-content: center; }
+  .avatar-crop__actions .button { flex: 1 1 auto; }
+}
+
 :root {
   color-scheme: dark;
   --ink: #f1e9ec;

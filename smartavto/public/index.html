@@ -213,6 +213,30 @@
     </form>
   </dialog>
 
+  <dialog class="dialog avatar-crop-dialog" id="avatar-crop-dialog" aria-labelledby="avatar-crop-title">
+    <button class="dialog__close" type="button" data-close aria-label="Закрыть">×</button>
+    <p class="eyebrow"><span class="eyebrow__line"></span> НАСТРОЙКА ФОТО</p>
+    <h2 id="avatar-crop-title">Кадр аватара</h2>
+    <p class="avatar-crop__intro">Перетащите фото, чтобы выбрать область. Масштаб настройте ползунком.</p>
+    <div class="avatar-crop__stage">
+      <canvas id="avatar-crop-canvas" width="512" height="512" tabindex="0" role="img"
+        aria-label="Предпросмотр обрезки. Перетаскивайте фото мышью или стрелками на клавиатуре."></canvas>
+    </div>
+    <div class="avatar-crop__zoom">
+      <span aria-hidden="true">−</span>
+      <label class="sr-only" for="avatar-crop-zoom">Масштаб фото</label>
+      <input id="avatar-crop-zoom" type="range" min="1" max="3" step="0.01" value="1">
+      <span aria-hidden="true">+</span>
+    </div>
+    <p class="avatar-crop__hint">Для точной подстройки используйте стрелки на клавиатуре.</p>
+    <p class="avatar-crop__status" id="avatar-crop-status" role="status" aria-live="polite"></p>
+    <div class="avatar-crop__actions">
+      <button class="button button--quiet" id="avatar-crop-reset" type="button">Сбросить</button>
+      <button class="button button--quiet" type="button" data-close>Отмена</button>
+      <button class="button button--accent" id="avatar-crop-save" type="button">Сохранить фото</button>
+    </div>
+  </dialog>
+
   <dialog class="dialog dialog--wide" id="car-dialog" aria-labelledby="car-title">
     <button class="dialog__close" type="button" data-close aria-label="Закрыть">×</button>
     <div id="car-detail"></div>
