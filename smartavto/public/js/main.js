@@ -119,6 +119,15 @@ function setMessage(selector, message = '', success = false) {
   el.classList.toggle('is-success', Boolean(success));
 }
 
+function describeApiError(error) {
+  if (error.code !== 'VALIDATION_ERROR' || !Array.isArray(error.details) || !error.details.length) {
+    return error.message;
+  }
+  const fieldNames = { full_name: 'Имя', email: 'Email', phone: 'Телефон', password: 'Пароль' };
+  return [...new Set(error.details.map(({ field, message }) =>
+    `${fieldNames[field] || 'Данные'}: ${message}`))].join(' ');
+}
+
 function showToast(message, isError = false) {
   const toast = node('div', `toast${isError ? ' toast--error' : ''}`, message);
   $('#toast-region').append(toast);
@@ -470,6 +479,7 @@ function setAuthMode(mode) {
   $('#auth-name').required = registering;
   $('#auth-phone').required = registering;
   $('#auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+  $('#auth-password-help').classList.toggle('hidden', !registering);
   const identifier = $('#auth-email');
   identifier.name = registering ? 'email' : 'identifier';
   identifier.type = registering ? 'email' : 'text';
@@ -1811,7 +1821,7 @@ $('#auth-form').addEventListener('submit', async (event) => {
     }
     showToast(`Здравствуйте, ${data.user.full_name}!`);
   } catch (error) {
-    setMessage('#auth-message', error.message);
+    setMessage('#auth-message', describeApiError(error));
   } finally {
     submit.disabled = false;
   }

@@ -237,7 +237,7 @@
       <div class="field hidden" id="full-name-field"><label for="auth-name">Ваше имя</label><input id="auth-name" name="full_name" autocomplete="name" minlength="2" maxlength="100"></div>
       <div class="field"><label for="auth-email">Email или телефон</label><input id="auth-email" name="identifier" type="text" autocomplete="username" required maxlength="120" placeholder="name@example.com или +7 700 000 00 00"></div>
       <div class="field hidden" id="phone-field"><label for="auth-phone">Телефон</label><input id="auth-phone" name="phone" type="tel" autocomplete="tel" placeholder="+7 700 000 00 00" maxlength="25"></div>
-      <div class="field"><label for="auth-password">Пароль</label><input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"></div>
+      <div class="field"><label for="auth-password">Пароль</label><input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"><small class="auth-password-help hidden" id="auth-password-help">Для регистрации: от 8 символов, минимум одна латинская буква и одна цифра.</small></div>
       <p class="form-message" id="auth-message" role="alert"></p>
       <button class="button button--accent button--wide" type="submit">Продолжить <span aria-hidden="true">→</span></button>
     </form>

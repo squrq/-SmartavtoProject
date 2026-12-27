@@ -166,6 +166,7 @@ a { color: inherit; }
 .field input:focus, .field select:focus, .field textarea:focus, .user-lookup input:focus { border-color: var(--accent); }
 .field input::placeholder, .field textarea::placeholder, .user-lookup input::placeholder { color: #a2a8af; }
 .optional { margin-left: 4px; color: #9ca3aa; font-weight: 400; }
+.auth-password-help { color: var(--muted); font-size: 11px; line-height: 1.45; }
 .form-message, .panel-message { min-height: 0; margin: 0; color: #a7443f; font-size: 10px; line-height: 1.5; }
 .form-message:empty, .panel-message:empty { display: none; }
 .form-message.is-success { color: #337f60; }
