@@ -908,38 +908,48 @@ function updateSupportUnreadTotal() {
 }
 
 function renderSupportConversations(requests, selectedId = selectedSupportRequestId) {
-  const list = $('#support-conversations');
   const count = $('#support-conversation-count');
-  if (!list || !count) return;
+  const consultationList = $('#support-consultations-list');
+  const supportList = $('#support-requests-list');
+  if (!consultationList || !supportList || !count) return;
+  const consultations = requests.filter(request => request.type !== 'support');
+  const supportRequests = requests.filter(request => request.type === 'support');
   count.textContent = String(requests.length);
+  $('#support-consultations-count').textContent = String(consultations.length);
+  $('#support-requests-count').textContent = String(supportRequests.length);
   updateSupportNewButton(requests);
-  list.replaceChildren();
-  if (!requests.length) {
-    list.append(node('p', 'support-chat__empty-list', 'Открытых чатов пока нет. Начните разговор в поле справа.'));
-    return;
-  }
-  for (const request of requests) {
-    const title = supportConversationTitle(request);
-    const button = node('button', `support-chat__conversation${String(request.id) === String(selectedId) ? ' is-active' : ''}`);
-    button.type = 'button';
-    button.dataset.requestId = request.id;
-    button.setAttribute('aria-pressed', String(String(request.id) === String(selectedId)));
-    const unread = supportUnreadByRequest.get(String(request.id)) || 0;
-    const context = request.car || (request.type === 'support'
-      ? (request.manager_name ? `Оператор: ${request.manager_name}` : 'Команда SmartAvto')
-      : request.message || 'Обращение');
-    button.append(
-      node('strong', '', `${title} · №${request.id}`),
-      node('span', '', context),
-      node('small', '', unread ? `${unread} новых` : (labels.status[request.status] || 'Открыто')),
-    );
-    button.addEventListener('click', () => {
-      supportNewConversation = false;
-      selectedSupportRequestId = String(request.id);
-      loadSupport();
-    });
-    list.append(button);
-  }
+  [
+    { list: consultationList, requests: consultations, empty: 'Открытых консультаций пока нет.' },
+    { list: supportList, requests: supportRequests, empty: 'Нет открытых обращений в поддержку.' },
+  ].forEach(({ list, requests: groupRequests, empty }) => {
+    list.replaceChildren();
+    if (!groupRequests.length) {
+      list.append(node('p', 'support-chat__empty-list', empty));
+      return;
+    }
+    for (const request of groupRequests) {
+      const title = supportConversationTitle(request);
+      const button = node('button', `support-chat__conversation${String(request.id) === String(selectedId) ? ' is-active' : ''}`);
+      button.type = 'button';
+      button.dataset.requestId = request.id;
+      button.setAttribute('aria-pressed', String(String(request.id) === String(selectedId)));
+      const unread = supportUnreadByRequest.get(String(request.id)) || 0;
+      const context = request.car || (request.type === 'support'
+        ? (request.manager_name ? `Оператор: ${request.manager_name}` : 'Команда SmartAvto')
+        : request.message || 'Обращение');
+      button.append(
+        node('strong', '', `${title} · №${request.id}`),
+        node('span', '', context),
+        node('small', '', unread ? `${unread} новых` : (labels.status[request.status] || 'Открыто')),
+      );
+      button.addEventListener('click', () => {
+        supportNewConversation = false;
+        selectedSupportRequestId = String(request.id);
+        loadSupport();
+      });
+      list.append(button);
+    }
+  });
 }
 
 async function loadSupport(preferredId = selectedSupportRequestId) {

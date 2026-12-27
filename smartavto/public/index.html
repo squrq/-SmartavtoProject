@@ -8,7 +8,7 @@
   <title>SmartAvto — автомобили и консультации</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <script src="/js/theme.js"></script>
-  <link rel="stylesheet" href="/css/base.css?v=20261227-request-card-3">
+  <link rel="stylesheet" href="/css/base.css?v=20261227-chat-groups-4">
 </head>
 <body data-page="home">
   <header class="site-header">
@@ -136,7 +136,14 @@
             <div class="support-chat__sidebar-heading"><span>Все открытые</span><span class="support-chat__count" id="support-conversation-count">0</span></div>
             <button class="support-chat__new" id="support-new-chat" type="button">+ Новое обращение</button>
             <p class="support-chat__limit" id="support-limit-note">Можно держать открытыми до 3 обращений. Когда оператор закроет одно, вы сможете создать новое.</p>
-            <div class="support-chat__conversations" id="support-conversations"></div>
+            <section class="support-chat__group" aria-labelledby="support-consultations-heading">
+              <div class="support-chat__group-heading"><span id="support-consultations-heading">Консультации и автомобили</span><span class="support-chat__count" id="support-consultations-count">0</span></div>
+              <div class="support-chat__conversations" id="support-consultations-list"></div>
+            </section>
+            <section class="support-chat__group" aria-labelledby="support-requests-heading">
+              <div class="support-chat__group-heading"><span id="support-requests-heading">Обращения в поддержку</span><span class="support-chat__count" id="support-requests-count">0</span></div>
+              <div class="support-chat__conversations" id="support-requests-list"></div>
+            </section>
           </aside>
           <div class="support-chat__main">
             <div class="support-chat__header">
@@ -303,6 +310,6 @@
   </dialog>
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="/js/main.js?v=20261227-request-card-3"></script>
+  <script type="module" src="/js/main.js?v=20261227-chat-groups-4"></script>
 </body>
 </html>
