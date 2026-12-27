@@ -69,6 +69,7 @@ exports.requestMessage = [
   body('message').isString().withMessage('Сообщение должно быть текстом').bail()
     .trim().isLength({ min: 1, max: 2000 }).withMessage('Сообщение: от 1 до 2000 символов'),
   body('new_conversation').optional().isBoolean().toBoolean(),
+  body('car_id').optional({ nullable: true }).isInt({ min: 1 }).withMessage('Некорректный автомобиль').toInt(),
 ];
 
 exports.idParam = [param('id').isInt({ min: 1 }).withMessage('Некорректный id').toInt()];
