@@ -15,7 +15,7 @@ exports.openSupport = asyncHandler(async (req, res) => {
   if (result.outcome === 'limit') {
     throw new HttpError(409, 'Можно иметь до 3 открытых обращений в поддержку. После закрытия одного можно создать новое.');
   }
-  res.status(201).json(result.request);
+  res.status(201).json(result.request || result);
 });
 
 exports.list = asyncHandler(async (req, res) => {

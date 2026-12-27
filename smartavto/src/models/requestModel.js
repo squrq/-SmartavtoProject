@@ -63,7 +63,7 @@ async function openSupport(user, message, newConversation = false) {
       'INSERT INTO request_messages (request_id, sender_user_id, message) VALUES ($1,$2,$3)',
       [request.id, user.id, message]);
     await client.query('COMMIT');
-    return { request };
+    return request;
   } catch (error) {
     try { await client.query('ROLLBACK'); } catch { /* connection may already be closed */ }
     throw error;
