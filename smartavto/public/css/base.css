@@ -1050,3 +1050,22 @@ body { background: var(--paper); color: var(--ink); }
 .request-vehicle-share[href]:hover, .request-vehicle-share[href]:focus-visible { border-color: var(--accent-dark); background: var(--surface-raised); }
 .request-card--owner { grid-template-columns: minmax(0, 1fr) auto; }
 @media (max-width: 780px) { .request-card--owner { grid-template-columns: minmax(0, 1fr); } }
+
+.goals-section { width: min(1184px, calc(100% - 48px)); margin: 16px auto 56px; padding: 42px 28px 0; border-top: 1px solid var(--line); }
+.goals-heading { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: 22px; }
+.goals-heading .eyebrow { margin-bottom: 8px; color: var(--accent-dark); }
+.goals-heading h2 { margin: 0; font-size: clamp(27px, 3.2vw, 39px); line-height: 1.15; letter-spacing: -.045em; }
+.goals-heading > p { max-width: 390px; margin: 0 0 2px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.goals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.goal-card { min-width: 0; min-height: 176px; padding: 18px 19px; border: 1px solid var(--line); border-radius: 10px; background: var(--wash); }
+.goal-card__number { display: block; margin-bottom: 20px; color: var(--accent-dark); font: 700 12px/1 'Manrope', sans-serif; letter-spacing: .12em; }
+.goal-card h3 { margin: 0 0 7px; font-size: 16px; line-height: 1.35; letter-spacing: -.025em; }
+.goal-card p { max-width: 340px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+@media (max-width: 780px) {
+  .goals-section { width: calc(100% - 40px); margin: 10px auto 42px; padding: 30px 8px 0; }
+  .goals-heading { align-items: flex-start; flex-direction: column; gap: 8px; margin-bottom: 17px; }
+  .goals-heading > p { font-size: 12px; }
+  .goals-grid { grid-template-columns: 1fr; gap: 8px; }
+  .goal-card { min-height: 0; padding: 15px 16px; }
+  .goal-card__number { margin-bottom: 11px; }
+}
