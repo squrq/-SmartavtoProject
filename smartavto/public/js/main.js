@@ -486,10 +486,6 @@ function openRequest(type = 'consultation', car = null, trigger = null) {
 }
 
 function startConsultation() {
-  if (!state.user && !state.token) {
-    openRequest();
-    return;
-  }
   location.assign('/cabinet?tab=support&new=1');
 }
 
