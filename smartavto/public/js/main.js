@@ -486,7 +486,7 @@ function openRequest(type = 'consultation', car = null, trigger = null) {
 }
 
 function startConsultation() {
-  if (!state.user) {
+  if (!state.user && !state.token) {
     openRequest();
     return;
   }
