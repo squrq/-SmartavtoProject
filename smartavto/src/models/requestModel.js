@@ -34,7 +34,7 @@ const findAll = async (status, userId = null) => {
 const findById = async (id) =>
   (await db.query('SELECT id, user_id, assigned_operator_id, status FROM requests WHERE id = $1', [id])).rows[0];
 
-async function openSupport(user, message, newConversation = false, carId = null) {
+async function openSupport(user, message, newConversation = false) {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
@@ -55,9 +55,9 @@ async function openSupport(user, message, newConversation = false, carId = null)
         return { outcome: 'limit' };
       }
       request = (await client.query(
-        `INSERT INTO requests (car_id, user_id, name, phone, email, type)
-         VALUES ($1,$2,$3,$4,$5,'support') RETURNING *`,
-        [carId, user.id, user.full_name, user.phone || '', user.email])).rows[0];
+        `INSERT INTO requests (user_id, name, phone, email, type)
+         VALUES ($1,$2,$3,$4,'support') RETURNING *`,
+        [user.id, user.full_name, user.phone || '', user.email])).rows[0];
     }
     await client.query(
       'INSERT INTO request_messages (request_id, sender_user_id, message) VALUES ($1,$2,$3)',

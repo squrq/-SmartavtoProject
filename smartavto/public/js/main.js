@@ -17,7 +17,6 @@ let watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: ''
 let selectedSupportRequestId = null;
 let supportConversations = [];
 let supportNewConversation = false;
-let supportCarDraft = null;
 let refreshingThreads = false;
 let staffUnreadMessages = 0;
 let staffKnownRequestIds = null;
@@ -426,7 +425,7 @@ async function openCarDetails(id) {
     content.append(specs);
     const requestButton = node('button', 'button button--accent', 'Обсудить автомобиль');
     requestButton.type = 'button';
-    requestButton.addEventListener('click', () => openRequest('purchase', car));
+    requestButton.addEventListener('click', () => openRequest('purchase', car, requestButton));
     const actions = node('div', 'car-detail__actions');
     actions.append(requestButton);
     content.append(actions);
@@ -460,7 +459,7 @@ function setAuthMode(mode) {
   setMessage('#auth-message');
 }
 
-function openRequest(type = 'consultation', car = null) {
+function openRequest(type = 'consultation', car = null, trigger = null) {
   if (car && !state.user) {
     pendingRequest = { type, car };
     openAuth();
@@ -468,12 +467,7 @@ function openRequest(type = 'consultation', car = null) {
     return;
   }
   if (car && state.user) {
-    try {
-      sessionStorage.setItem('smartavto-car-chat-draft', JSON.stringify({
-        id: car.id, brand: car.brand, model: car.model, year: car.year, price: car.price,
-      }));
-    } catch { /* The chat can still open if session storage is unavailable. */ }
-    location.assign('/cabinet?tab=support');
+    createPurchaseRequest(car, trigger);
     return;
   }
   state.carForRequest = car;
@@ -489,6 +483,42 @@ function openRequest(type = 'consultation', car = null) {
   $('#request-form').dataset.type = type;
   $('#request-message-status').textContent = '';
   $('#request-dialog').showModal();
+}
+
+async function createPurchaseRequest(car, trigger) {
+  if (trigger?.disabled) return;
+  const phone = String(state.user?.phone || '').trim();
+  if (phone.replace(/\D/g, '').length < 10) {
+    showToast('Добавьте номер телефона в профиле, чтобы отправить заявку на покупку.', true);
+    location.assign('/cabinet?tab=profile');
+    return;
+  }
+  if (trigger) {
+    trigger.disabled = true;
+    trigger.textContent = 'Создаём заявку…';
+  }
+  try {
+    const request = await callApi('/requests', {
+      method: 'POST',
+      body: {
+        name: state.user.full_name,
+        phone,
+        email: state.user.email || undefined,
+        type: 'purchase',
+        car_id: car.id,
+        message: `Интересуют условия покупки автомобиля ${car.brand} ${car.model}. Прошу связаться со мной.`,
+      },
+    });
+    showToast('Заявка на автомобиль создана. Машина приложена к заявке.');
+    location.assign(`/cabinet?tab=my-requests&request=${request.id}`);
+  } catch (error) {
+    showToast(error.message || 'Не удалось создать заявку на автомобиль.', true);
+  } finally {
+    if (trigger?.isConnected) {
+      trigger.disabled = false;
+      trigger.textContent = 'Обсудить автомобиль';
+    }
+  }
 }
 
 function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 'profile') {
@@ -535,20 +565,7 @@ function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
   if (tab === 'profile') loadProfile();
   if (tab === 'my-requests') loadMyRequests();
-  if (tab === 'support') {
-    let draft = null;
-    try {
-      draft = JSON.parse(sessionStorage.getItem('smartavto-car-chat-draft') || 'null');
-      sessionStorage.removeItem('smartavto-car-chat-draft');
-    } catch { /* Ignore an unavailable or malformed draft. */ }
-    if (draft && Number.isInteger(Number(draft.id))) {
-      supportCarDraft = draft;
-      supportNewConversation = true;
-      selectedSupportRequestId = null;
-      $('#support-message').value = `Здравствуйте! Меня интересует ${draft.brand} ${draft.model}. Подскажите, пожалуйста, условия покупки.`;
-    }
-    loadSupport();
-  }
+  if (tab === 'support') loadSupport();
   if (tab === 'requests') { staffUnreadMessages = 0; updateStaffUnread(); loadRequests(); }
   if (tab === 'cars') loadAdminCars();
 }
@@ -905,17 +922,12 @@ async function loadSupport(preferredId = selectedSupportRequestId) {
       list.dataset.status = '';
       list.dataset.lastMessageId = '0';
       list.replaceChildren(node('p', 'support-chat__empty', supportNewConversation
-        ? supportCarDraft
-          ? `${supportCarDraft.brand} ${supportCarDraft.model} выбраны. Отправьте сообщение, чтобы начать переписку.`
-          : 'Напишите первое сообщение, чтобы начать новое обращение.'
+        ? 'Напишите первое сообщение, чтобы начать новое обращение.'
         : 'Выберите открытый чат или напишите ниже, чтобы начать обращение.'));
       $('#support-operator').textContent = 'Команда SmartAvto';
       $('#support-chat-status').textContent = supportNewConversation
-        ? supportCarDraft
-          ? `Вопрос об автомобиле: ${supportCarDraft.brand} ${supportCarDraft.model}`
-          : 'Новое обращение в поддержку'
+        ? 'Новое обращение в поддержку'
         : 'Обычно отвечаем в течение рабочего дня';
-      if (supportCarDraft) $('#support-message').focus();
       watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
       return;
     }
@@ -1840,17 +1852,12 @@ $('#support-form').addEventListener('submit', async event => {
       await callApi(`/requests/${requestId}/messages`, { method: 'POST', body: { message } });
     } else {
       const created = await callApi('/requests/support', {
-        method: 'POST', body: {
-          message,
-          new_conversation: true,
-          car_id: supportCarDraft?.id,
-        },
+        method: 'POST', body: { message, new_conversation: true },
       });
       requestId = created.id;
     }
     form.reset();
     supportNewConversation = false;
-    supportCarDraft = null;
     selectedSupportRequestId = String(requestId || '') || null;
     await loadSupport(selectedSupportRequestId);
     showToast('Сообщение отправлено в поддержку');
@@ -1862,7 +1869,6 @@ $('#support-form').addEventListener('submit', async event => {
 });
 $('#support-new-chat').addEventListener('click', () => {
   supportNewConversation = true;
-  supportCarDraft = null;
   selectedSupportRequestId = null;
   renderSupportConversations(supportConversations, null);
   const list = $('#support-list');
