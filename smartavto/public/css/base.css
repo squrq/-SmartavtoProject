@@ -163,6 +163,10 @@ a { color: inherit; }
 .field textarea { min-height: 80px; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus, .user-lookup input:focus { border-color: var(--accent); }
 .field input::placeholder, .field textarea::placeholder, .user-lookup input::placeholder { color: #a2a8af; }
+.field-error { display: block; margin: 0; color: #b42318; font-size: 11px; font-weight: 500; line-height: 1.4; }
+.is-invalid { border-color: #c62828 !important; box-shadow: 0 0 0 2px rgb(198 40 40 / 10%); }
+.spec-row > .field-error { grid-column: 1 / -1; }
+.request-thread__form > .field-error { flex: 1 0 100%; }
 .optional { margin-left: 4px; color: #9ca3aa; font-weight: 400; }
 .form-message, .panel-message { min-height: 0; margin: 0; color: #a7443f; font-size: 10px; line-height: 1.5; }
 .form-message:empty, .panel-message:empty { display: none; }

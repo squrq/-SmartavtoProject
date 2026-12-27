@@ -42,6 +42,279 @@ function node(tag, className, text) {
   return el;
 }
 
+const validationForms = new WeakMap();
+const PHONE_PATTERN = /^\+?[0-9\s()-]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+let validationFieldId = 0;
+
+function passwordBytes(value) {
+  return new TextEncoder().encode(value).length;
+}
+
+function checkText(value, { label, min = 0, max = Infinity, required = false, trim = true } = {}) {
+  const text = trim ? value.trim() : value;
+  if (required && !text) return `${label}: заполните поле.`;
+  if (!text && !required) return '';
+  if (text.length < min) return `${label}: не менее ${min} символов.`;
+  if (text.length > max) return `${label}: не более ${max} символов.`;
+  return '';
+}
+
+function checkEmail(value, { required = false } = {}) {
+  const email = value.trim();
+  if (!email) return required ? 'Введите email.' : '';
+  if (email.length > 120) return 'Email: не более 120 символов.';
+  return EMAIL_PATTERN.test(email) ? '' : 'Введите корректный email, например name@example.com.';
+}
+
+function checkPhone(value, { required = false, minDigits = 10, maxDigits = 15, minLength = 0, maxLength = 25 } = {}) {
+  const phone = value.trim();
+  if (!phone) return required ? 'Введите номер телефона.' : '';
+  if (phone.length < minLength || phone.length > maxLength) {
+    return `Телефон должен содержать от ${minLength || 1} до ${maxLength} символов.`;
+  }
+  if (!PHONE_PATTERN.test(phone)) return 'Используйте цифры, пробелы, скобки, дефисы и знак + в начале.';
+  const digits = phone.replace(/\D/g, '').length;
+  return digits >= minDigits && digits <= maxDigits
+    ? '' : `Номер телефона должен содержать от ${minDigits} до ${maxDigits} цифр.`;
+}
+
+function checkNumber(value, { label, required = false, min = -Infinity, max = Infinity, integer = false, exclusiveMin = false } = {}) {
+  if (value.trim() === '') return required ? `${label}: заполните поле.` : '';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return `${label}: введите число.`;
+  if (integer && !Number.isInteger(number)) return `${label}: введите целое число.`;
+  if ((exclusiveMin ? number <= min : number < min) || number > max) {
+    if (Number.isFinite(min) && Number.isFinite(max)) {
+      return exclusiveMin
+        ? `${label}: должно быть больше ${min} и не больше ${max}.`
+        : `${label}: допустимо от ${min} до ${max}.`;
+    }
+    if (Number.isFinite(min)) return `${label}: значение должно быть ${exclusiveMin ? 'больше' : 'не меньше'} ${min}.`;
+    return `${label}: значение должно быть не больше ${max}.`;
+  }
+  return '';
+}
+
+function checkPhoneOrEmail(value) {
+  const identifier = value.trim();
+  if (!identifier) return 'Введите email или номер телефона.';
+  if (identifier.length > 120) return 'Email или телефон: не более 120 символов.';
+  return identifier.includes('@')
+    ? checkEmail(identifier, { required: true })
+    : checkPhone(identifier, { required: true, maxLength: 120 });
+}
+
+function validationMessageNode(input, form) {
+  let errorId = input.dataset.validationErrorId;
+  if (!errorId) {
+    if (!input.id) input.id = `validation-field-${++validationFieldId}`;
+    errorId = `${input.id}-error`;
+    input.dataset.validationErrorId = errorId;
+  }
+  let error = document.getElementById(errorId);
+  if (!error) {
+    error = node('span', 'field-error');
+    error.id = errorId;
+    error.setAttribute('role', 'alert');
+    const userLookup = input.closest('.user-lookup');
+    const specRow = input.closest('.spec-row');
+    const field = input.closest('.field');
+    if (userLookup) input.closest('div').after(error);
+    else if (specRow) specRow.append(error);
+    else if (field) field.append(error);
+    else input.after(error);
+  }
+  return error;
+}
+
+function showFieldError(input, message, form) {
+  const error = validationMessageNode(input, form);
+  error.textContent = message;
+  input.setAttribute('aria-invalid', 'true');
+  const describedBy = new Set((input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+  describedBy.add(error.id);
+  input.setAttribute('aria-describedby', [...describedBy].join(' '));
+  input.classList.add('is-invalid');
+}
+
+function clearFieldError(input) {
+  const errorId = input.dataset.validationErrorId;
+  if (errorId) document.getElementById(errorId)?.remove();
+  input.removeAttribute('aria-invalid');
+  input.classList.remove('is-invalid');
+  if (errorId && input.hasAttribute('aria-describedby')) {
+    const remaining = input.getAttribute('aria-describedby').split(/\s+/).filter(id => id && id !== errorId);
+    if (remaining.length) input.setAttribute('aria-describedby', remaining.join(' '));
+    else input.removeAttribute('aria-describedby');
+  }
+}
+
+function validateInput(input, validate, form) {
+  const message = validate(input.value, input, form);
+  if (message) return message;
+  return input.validity?.badInput ? 'Введите корректное число.' : '';
+}
+
+function validateForm(form) {
+  const config = validationForms.get(form);
+  if (!config) return true;
+  let firstInvalid = null;
+  Object.entries(config.fields).forEach(([name, validate]) => {
+    const input = form.elements.namedItem(name);
+    if (!input || input.disabled || input.closest('.hidden')) return;
+    const message = validateInput(input, validate, form);
+    clearFieldError(input);
+    if (message) {
+      showFieldError(input, message, form);
+      firstInvalid ||= input;
+    }
+  });
+  config.checks.forEach(check => {
+    const result = check(form) || [];
+    result.forEach(({ input, message }) => {
+      if (!input || !message) return;
+      showFieldError(input, message, form);
+      firstInvalid ||= input;
+    });
+  });
+  if (firstInvalid) {
+    firstInvalid.focus();
+    firstInvalid.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return false;
+  }
+  return true;
+}
+
+function bindValidation(form, fields, checks = []) {
+  const config = { fields, checks };
+  validationForms.set(form, config);
+  form.noValidate = true;
+  form.addEventListener('focusout', event => {
+    const input = event.target;
+    const validate = input?.name && config.fields[input.name];
+    if (!validate || input.disabled || input.closest('.hidden')) return;
+    const message = validateInput(input, validate, form);
+    if (message) showFieldError(input, message, form);
+    else clearFieldError(input);
+  });
+  form.addEventListener('input', event => {
+    const input = event.target;
+    if (!input?.hasAttribute('aria-invalid') || !input.name || !config.fields[input.name]) return;
+    const message = validateInput(input, config.fields[input.name], form);
+    if (message) showFieldError(input, message, form);
+    else clearFieldError(input);
+  });
+  form.addEventListener('reset', () => window.setTimeout(() => {
+    $$('[data-validation-error-id]', form).forEach(clearFieldError);
+  }, 0));
+}
+
+const profileFieldRules = {
+  full_name: value => checkText(value, { label: 'Имя', min: 2, max: 100, required: true }),
+  email: value => checkEmail(value, { required: true }),
+  phone: value => checkPhone(value, { required: true }),
+};
+
+function checkEnum(value, label, allowed, { required = true } = {}) {
+  if (!value && !required) return '';
+  return allowed.includes(value) ? '' : `${label}: выберите значение из списка.`;
+}
+
+const requestFieldRules = {
+  name: value => checkText(value, { label: 'Имя', min: 2, max: 100, required: true }),
+  phone: value => checkPhone(value, { required: true, minLength: 10, maxLength: 25 }),
+  email: value => checkEmail(value),
+  message: value => checkText(value, { label: 'Сообщение', max: 1000 }),
+};
+
+const carFieldRules = {
+  brand_id: value => checkNumber(value, { label: 'Марка', min: 1, integer: true, required: true }),
+  body_type_id: value => checkNumber(value, { label: 'Тип кузова', min: 1, integer: true, required: true }),
+  model: value => checkText(value, { label: 'Модель', min: 1, max: 80, required: true }),
+  year: value => checkNumber(value, { label: 'Год выпуска', min: 1990, max: 2100, integer: true, required: true }),
+  price: value => checkNumber(value, { label: 'Цена', min: 0, exclusiveMin: true, required: true }),
+  condition: value => checkEnum(value, 'Состояние', ['new', 'used']),
+  trim: value => checkText(value, { label: 'Комплектация', max: 80 }),
+  color: value => checkText(value, { label: 'Цвет', max: 30 }),
+  fuel: value => checkEnum(value, 'Топливо', ['petrol', 'diesel', 'hybrid', 'electric']),
+  transmission: value => checkEnum(value, 'Коробка передач', ['manual', 'automatic']),
+  engine_volume: value => checkNumber(value, { label: 'Объём двигателя', min: 0, max: 10 }),
+  horsepower: value => checkNumber(value, { label: 'Мощность', min: 1, max: 3000, integer: true }),
+  torque_nm: value => checkNumber(value, { label: 'Крутящий момент', min: 1, max: 5000, integer: true }),
+  fuel_consumption: value => checkNumber(value, { label: 'Расход топлива', min: 0, max: 100 }),
+  range_km: value => checkNumber(value, { label: 'Запас хода', min: 0, max: 3000, integer: true }),
+  acceleration_seconds: value => checkNumber(value, { label: 'Разгон 0–100 км/ч', min: 0.1, max: 60 }),
+  top_speed_kmh: value => checkNumber(value, { label: 'Максимальная скорость', min: 1, max: 500, integer: true }),
+  drive_type: value => checkEnum(value, 'Привод', ['fwd', 'rwd', 'awd', '4wd'], { required: false }),
+  mileage: value => checkNumber(value, { label: 'Пробег', min: 0, integer: true }),
+  doors: value => checkNumber(value, { label: 'Количество дверей', min: 2, max: 6, integer: true }),
+  seats: value => checkNumber(value, { label: 'Количество мест', min: 1, max: 12, integer: true }),
+  warranty_months: value => checkNumber(value, { label: 'Гарантия', min: 0, max: 120, integer: true }),
+  description: value => checkText(value, { label: 'Описание', max: 2000 }),
+};
+
+const carFormChecks = [form => {
+  const errors = [];
+  const rows = $$('.spec-row', $('#spec-editor'));
+  const firstSpec = rows[0]?.querySelector('input');
+  if (rows.length > 15 && firstSpec) errors.push({ input: firstSpec, message: 'Можно добавить не более 15 дополнительных характеристик.' });
+  const seen = new Set();
+  rows.forEach(row => {
+    const [nameInput, valueInput] = row.querySelectorAll('input');
+    const name = nameInput.value.trim();
+    const value = valueInput.value.trim();
+    if (!name && !value) return;
+    if (!name) errors.push({ input: nameInput, message: 'Введите название характеристики.' });
+    else if (name.length > 80) errors.push({ input: nameInput, message: 'Название: не более 80 символов.' });
+    if (!value) errors.push({ input: valueInput, message: 'Введите значение характеристики.' });
+    else if (value.length > 255) errors.push({ input: valueInput, message: 'Значение: не более 255 символов.' });
+    const normalized = name.toLocaleLowerCase();
+    if (name && seen.has(normalized)) errors.push({ input: nameInput, message: 'Названия дополнительных характеристик должны быть уникальными.' });
+    if (name) seen.add(normalized);
+  });
+  if (carPhotos.length > 8) errors.push({ input: $('#car-photos'), message: 'Можно добавить не более 8 фотографий.' });
+  return errors;
+}];
+
+bindValidation($('#filters'), {
+  q: value => checkText(value, { label: 'Поиск', max: 60 }),
+  minPrice: value => checkNumber(value, { label: 'Цена от', min: 0 }),
+  maxPrice: value => checkNumber(value, { label: 'Цена до', min: 0 }),
+}, [form => {
+  const min = form.elements.namedItem('minPrice').value;
+  const max = form.elements.namedItem('maxPrice').value;
+  return min !== '' && max !== '' && Number(max) < Number(min)
+    ? [{ input: form.elements.namedItem('maxPrice'), message: 'Цена «до» не может быть меньше цены «от».' }]
+    : [];
+}]);
+bindValidation($('#profile-form'), profileFieldRules);
+bindValidation($('#auth-form'), {
+  full_name: value => checkText(value, { label: 'Имя', min: 2, max: 100, required: true }),
+  email: value => checkEmail(value, { required: true }),
+  identifier: checkPhoneOrEmail,
+  phone: value => checkPhone(value, { required: true }),
+  password: (value, input, form) => checkPassword(value, form),
+});
+bindValidation($('#request-form'), requestFieldRules);
+bindValidation($('#support-form'), {
+  message: value => checkText(value, { label: 'Сообщение', min: 1, max: 2000, required: true }),
+});
+bindValidation($('#user-lookup'), {
+  phone: value => checkPhone(value, { required: true, minDigits: 3, maxDigits: 15 }),
+});
+bindValidation($('#car-form'), carFieldRules, carFormChecks);
+
+function checkPassword(value, form) {
+  if (!value) return 'Введите пароль.';
+  if (passwordBytes(value) > 72) return 'Пароль не должен превышать 72 байта в UTF-8.';
+  if (form.dataset.mode !== 'register') return '';
+  if (value.length < 8 || value.length > 72) return 'Пароль должен содержать от 8 до 72 символов.';
+  if (!/[A-Za-z]/.test(value)) return 'Добавьте в пароль хотя бы одну латинскую букву.';
+  if (!/\d/.test(value)) return 'Добавьте в пароль хотя бы одну цифру.';
+  return '';
+}
+
 function paintAvatar(container, user) {
   container.replaceChildren();
   const initials = (user?.full_name || 'SmartAvto').trim().split(/\s+/).slice(0, 2)
@@ -402,6 +675,8 @@ function setAuthMode(mode) {
   $('#auth-name').required = registering;
   $('#auth-phone').required = registering;
   $('#auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+  if (registering) $('#auth-password').setAttribute('minlength', '8');
+  else $('#auth-password').removeAttribute('minlength');
   const identifier = $('#auth-email');
   identifier.name = registering ? 'email' : 'identifier';
   identifier.type = registering ? 'email' : 'text';
@@ -413,6 +688,7 @@ function setAuthMode(mode) {
   $('#register-tab').classList.toggle('is-active', registering);
   $('#register-tab').setAttribute('aria-selected', String(registering));
   $('#auth-form').dataset.mode = mode;
+  $$('[data-validation-error-id]', $('#auth-form')).forEach(clearFieldError);
   setMessage('#auth-message');
 }
 
@@ -433,6 +709,7 @@ function openRequest(type = 'consultation', car = null) {
   $('#request-phone').value = state.user?.phone || '';
   $('#request-email').value = state.user?.email || '';
   $('#request-message').value = '';
+  $$('[data-validation-error-id]', $('#request-form')).forEach(clearFieldError);
   $('#request-form').dataset.type = type;
   $('#request-message-status').textContent = '';
   $('#request-dialog').showModal();
@@ -671,8 +948,12 @@ async function loadRequestThread(request, container) {
     const submit = node('button', 'button button--accent', 'Отправить');
     submit.type = 'submit';
     form.append(textarea, submit);
+      bindValidation(form, {
+        message: value => checkText(value, { label: 'Сообщение', min: 1, max: 2000, required: true }),
+      });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+        if (!validateForm(form)) return;
       submit.disabled = true;
       try {
         await callApi(`/requests/${request.id}/messages`, { method: 'POST', body: { message: textarea.value.trim() } });
@@ -1203,6 +1484,7 @@ function carFormBody() {
 async function submitCar(event) {
   event.preventDefault();
   const form = $('#car-form');
+  if (!validateForm(form)) return;
   const id = form.elements.namedItem('id').value;
   const button = $('button[type="submit"]', form);
   const message = $('#car-form-message');
@@ -1224,6 +1506,7 @@ async function submitCar(event) {
 
 async function findUser(event) {
   event.preventDefault();
+  if (!validateForm(event.currentTarget)) return;
   const status = $('#user-lookup-status');
   const result = $('#user-result');
   const detail = $('#user-detail');
@@ -1296,8 +1579,10 @@ async function loadAdminUser(id) {
     const saveProfile = node('button', 'button button--dark', 'Сохранить данные');
     saveProfile.type = 'submit';
     editForm.append(nameField, emailField, phoneField, saveProfile);
+    bindValidation(editForm, profileFieldRules);
     editForm.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (!validateForm(editForm)) return;
       saveProfile.disabled = true;
       try {
         const form = new FormData(editForm);
@@ -1388,6 +1673,7 @@ async function loadAdminUser(id) {
 
 $('#filters').addEventListener('submit', (event) => {
   event.preventDefault();
+  if (!validateForm(event.currentTarget)) return;
   loadCars();
 });
 $('#filters-reset').addEventListener('click', () => {
@@ -1406,6 +1692,7 @@ $$('[data-auth-mode]').forEach((button) => button.addEventListener('click', () =
 $('#auth-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  if (!validateForm(form)) return;
   const mode = form.dataset.mode;
   const body = Object.fromEntries(new FormData(form));
   const submit = $('button[type="submit"]', form);
@@ -1479,8 +1766,8 @@ $('#avatar-remove').addEventListener('click', async () => {
 $('#support-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
+  if (!validateForm(form)) return;
   const message = $('#support-message').value.trim();
-  if (!message) return;
   const button = $('button[type="submit"]', form);
   button.disabled = true;
   setMessage('#support-status');
@@ -1517,11 +1804,13 @@ $('#request-type-filter').addEventListener('change', loadRequests);
 $('#queue-refresh').addEventListener('click', loadRequests);
 $('#profile-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const button = $('button[type="submit"]', event.currentTarget);
+  const form = event.currentTarget;
+  if (!validateForm(form)) return;
+  const button = $('button[type="submit"]', form);
   button.disabled = true;
   setMessage('#profile-message');
   try {
-    const body = Object.fromEntries(new FormData(event.currentTarget));
+    const body = Object.fromEntries(new FormData(form));
     const result = await callApi('/auth/me', { method: 'PATCH', body });
     state.user = result.user;
     $('#dashboard-user').textContent = `${state.user.full_name} · ${state.user.email}`;
@@ -1559,6 +1848,7 @@ $$('[data-consultation]').forEach((button) => button.addEventListener('click', (
 $('#request-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  if (!validateForm(form)) return;
   const data = new FormData(form);
   const body = {
     name: String(data.get('name')).trim(),

@@ -131,7 +131,7 @@
           <div class="request-thread support-chat__messages" id="support-list" aria-live="polite" aria-label="Переписка"></div>
           <form class="support-form" id="support-form">
             <label class="sr-only" for="support-message">Сообщение оператору</label>
-            <textarea id="support-message" required maxlength="2000" rows="1" placeholder="Напишите сообщение…"></textarea>
+            <textarea id="support-message" name="message" required maxlength="2000" rows="1" placeholder="Напишите сообщение…"></textarea>
             <p class="form-message" id="support-status" role="status"></p>
             <button class="button button--accent" type="submit">Отправить</button>
           </form>
@@ -161,7 +161,7 @@
     </section>
     <section class="dashboard-panel hidden" id="users-panel" aria-label="Управление ролями">
       <div class="panel-heading"><div><h3>Управление пользователями</h3><p>Ищите по части номера, откройте карточку и управляйте аккаунтом</p></div></div>
-      <form class="user-lookup" id="user-lookup"><label for="user-phone">Телефон или часть номера</label><div><input id="user-phone" type="tel" required minlength="3" placeholder="Например, 770 или 7705" maxlength="25" autocomplete="tel"><button class="button button--dark" type="submit">Найти</button></div><small>Введите хотя бы 3 цифры. Поиск учитывает номера с пробелами и знаками.</small></form>
+      <form class="user-lookup" id="user-lookup"><label for="user-phone">Телефон или часть номера</label><div><input id="user-phone" name="phone" type="tel" required minlength="3" placeholder="Например, 770 или 7705" maxlength="25" autocomplete="tel"><button class="button button--dark" type="submit">Найти</button></div><small>Введите хотя бы 3 цифры. Поиск учитывает номера с пробелами и знаками.</small></form>
       <p class="panel-message" id="user-lookup-status" role="status"></p>
       <div class="user-result hidden" id="user-result"></div>
       <div class="user-detail hidden" id="user-detail"></div>
