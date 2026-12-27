@@ -10,21 +10,30 @@
     "horsepower": 200,
     "mileage": 0,
     "condition": "new",
-    "description": "Комфортный седан бизнес-класса с просторным салоном и современными системами безопасности.",
+    "description": "Седан для ежедневных поездок и дальних маршрутов с просторным салоном и спокойной настройкой хода. В демо-комплектации указаны бензиновый двигатель 2,5 л, автоматическая коробка и передний привод; багажник подходит для дорожных сумок и покупок.",
     "photo": "/img/cars/vehicle-01.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Чёрный",
-    "trim": "2.5 л Comfort",
+    "trim": "Comfort",
     "torque_nm": 350,
     "fuel_consumption": 6.8,
     "range_km": null,
     "acceleration_seconds": 7.5,
     "top_speed_kmh": 211,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "160 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "493 л"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -37,21 +46,30 @@
     "horsepower": 309,
     "mileage": 0,
     "condition": "new",
-    "description": "Полноразмерный внедорожник с дизельным двигателем и полным приводом для дальних поездок.",
+    "description": "Полноразмерный внедорожник для семейных путешествий и поездок за город. Дизельный двигатель 3,3 л, полный привод 4WD, высокий клиренс и семь мест в демонстрационной карточке делают его удобным для экипажа и багажа.",
     "photo": "/img/cars/vehicle-02.webp",
     "transmission": "automatic",
     "drive_type": "4wd",
     "doors": 5,
     "seats": 7,
     "color": "Синий",
-    "trim": "3.3 л Style",
+    "trim": "Premium",
     "torque_nm": 760,
     "fuel_consumption": 7.9,
     "range_km": null,
     "acceleration_seconds": 4.9,
     "top_speed_kmh": 236,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "230 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "621 л"
+      }
+    ]
   },
   {
     "brand": "BMW",
@@ -64,21 +82,30 @@
     "horsepower": 184,
     "mileage": 0,
     "condition": "new",
-    "description": "Седан с задним приводом, спортивной настройкой шасси и комплектацией M Sport.",
+    "description": "BMW 320i в спортивной комплектации M Sport: седан с бензиновым двигателем 2,0 л, автоматической коробкой и задним приводом. В карточке указаны 184 л.с., разгон до 100 км/ч за 7,4 с, клиренс 135 мм и багажник объёмом 480 л.",
     "photo": "/img/cars/vehicle-03.webp",
     "transmission": "automatic",
     "drive_type": "rwd",
     "doors": 4,
     "seats": 5,
-    "color": "Графитовый",
-    "trim": "2 л Premium",
-    "torque_nm": 320,
-    "fuel_consumption": 5.5,
+    "color": "Серый",
+    "trim": "M Sport",
+    "torque_nm": 300,
+    "fuel_consumption": 6.5,
     "range_km": null,
-    "acceleration_seconds": 8.2,
-    "top_speed_kmh": 207,
+    "acceleration_seconds": 7.4,
+    "top_speed_kmh": 235,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "135 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "480 л"
+      }
+    ]
   },
   {
     "brand": "Hyundai",
@@ -91,21 +118,30 @@
     "horsepower": 156,
     "mileage": 0,
     "condition": "new",
-    "description": "Практичный семейный кроссовер с полным приводом, камерой заднего вида и просторным багажником.",
+    "description": "Городской кроссовер с высокой посадкой, просторным вторым рядом и автоматической коробкой. Демо-версия сочетает бензиновый двигатель 2,0 л и полный привод AWD; в багажнике предусмотрено место для повседневных вещей и семейной поездки.",
     "photo": "/img/cars/vehicle-04.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Белый",
-    "trim": "2 л Urban",
+    "trim": "Prestige",
     "torque_nm": 270,
     "fuel_consumption": 6.4,
     "range_km": null,
     "acceleration_seconds": 9.6,
     "top_speed_kmh": 201,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "181 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "539 л"
+      }
+    ]
   },
   {
     "brand": "Kia",
@@ -118,21 +154,30 @@
     "horsepower": 123,
     "mileage": 0,
     "condition": "new",
-    "description": "Компактный городской автомобиль с автоматической коробкой и доступным обслуживанием.",
+    "description": "Компактный хэтчбек для города, парковок и коротких поездок. Бензиновый двигатель 1,6 л и автоматическая коробка в демонстрационной комплектации дополняются пятью дверями, удобным вторым рядом и небольшим практичным багажником.",
     "photo": "/img/cars/vehicle-05.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Красный",
-    "trim": "1.6 л Luxury",
+    "trim": "Comfort",
     "torque_nm": 220,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 12.2,
     "top_speed_kmh": 193,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "160 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "325 л"
+      }
+    ]
   },
   {
     "brand": "Tesla",
@@ -145,21 +190,30 @@
     "horsepower": 283,
     "mileage": 0,
     "condition": "new",
-    "description": "Электрический седан с полным приводом, быстрым разгоном и запасом хода до 533 км.",
+    "description": "Электрический седан для ежедневного маршрута и поездок между городами. В демо-карточке указаны запас хода до 533 км, полный привод AWD и быстрый отклик электромоторов; зарядка и фактический пробег зависят от условий использования.",
     "photo": "/img/cars/vehicle-06.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Серебристый",
-    "trim": "Long Range Executive",
+    "trim": "Long Range",
     "torque_nm": 590,
     "fuel_consumption": null,
     "range_km": 533,
     "acceleration_seconds": 5.3,
     "top_speed_kmh": 230,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "140 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "425 л"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -172,21 +226,30 @@
     "horsepower": 140,
     "mileage": 0,
     "condition": "new",
-    "description": "Компактный седан для ежедневных поездок.",
+    "description": "Седан с умеренными габаритами, удобной посадкой и понятной компоновкой салона. Демо-комплектация включает бензиновый двигатель 1,8 л, автоматическую коробку, передний привод и багажник для повседневных поездок.",
     "photo": "/img/cars/vehicle-07.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Серый",
-    "trim": "1.8 л Sport",
+    "trim": "Comfort",
     "torque_nm": 250,
     "fuel_consumption": 5,
     "range_km": null,
     "acceleration_seconds": 10.7,
     "top_speed_kmh": 197,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "150 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "470 л"
+      }
+    ]
   },
   {
     "brand": "BMW",
@@ -199,21 +262,30 @@
     "horsepower": 340,
     "mileage": 0,
     "condition": "new",
-    "description": "Просторный кроссовер с полным приводом.",
+    "description": "Просторный кроссовер с высокой посадкой и полным приводом AWD. Трёхлитровый бензиновый двигатель и автоматическая коробка рассчитаны на уверенные поездки по трассе, а большой багажник удобен для семейного багажа.",
     "photo": "/img/cars/vehicle-08.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Бежевый",
-    "trim": "3 л Comfort",
+    "trim": "xDrive40i",
     "torque_nm": 600,
     "fuel_consumption": 9,
     "range_km": null,
     "acceleration_seconds": 4.4,
     "top_speed_kmh": 243,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "214 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "650 л"
+      }
+    ]
   },
   {
     "brand": "BMW",
@@ -226,21 +298,30 @@
     "horsepower": 340,
     "mileage": 0,
     "condition": "new",
-    "description": "Электрический седан для динамичных поездок.",
+    "description": "Электрический седан с низким центром тяжести и выразительной динамикой. Демо-комплектация eDrive40 предусматривает задний привод, запас хода до 470 км и просторный салон для четырёх взрослых пассажиров и их багажа.",
     "photo": "/img/cars/vehicle-09.webp",
     "transmission": "automatic",
     "drive_type": "rwd",
     "doors": 4,
     "seats": 5,
     "color": "Чёрный",
-    "trim": "Electric Style",
+    "trim": "eDrive40",
     "torque_nm": 710,
     "fuel_consumption": null,
     "range_km": 470,
     "acceleration_seconds": 4.4,
     "top_speed_kmh": 243,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "125 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "470 л"
+      }
+    ]
   },
   {
     "brand": "Hyundai",
@@ -253,21 +334,30 @@
     "horsepower": 149,
     "mileage": 0,
     "condition": "new",
-    "description": "Современный седан с удобным салоном.",
+    "description": "Современный седан для городского ритма и ежедневных поездок. Двухлитровый бензиновый двигатель, автоматическая коробка и передний привод сочетаются с удобным салоном, обзорностью и вместительным багажным отделением.",
     "photo": "/img/cars/vehicle-10.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Синий",
-    "trim": "2 л Premium",
+    "trim": "Style",
     "torque_nm": 260,
     "fuel_consumption": 5.5,
     "range_km": null,
     "acceleration_seconds": 10.1,
     "top_speed_kmh": 199,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "150 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "474 л"
+      }
+    ]
   },
   {
     "brand": "Hyundai",
@@ -280,21 +370,30 @@
     "horsepower": 194,
     "mileage": 0,
     "condition": "new",
-    "description": "Семейный кроссовер с просторным салоном.",
+    "description": "Семейный кроссовер с увеличенным пространством для пассажиров и вещей. В демо-карточке указаны бензиновый двигатель 2,5 л, автоматическая коробка, полный привод AWD и семь посадочных мест для поездок всей семьёй.",
     "photo": "/img/cars/vehicle-11.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 7,
     "color": "Графитовый",
-    "trim": "2.5 л Urban",
+    "trim": "High-Tech",
     "torque_nm": 340,
     "fuel_consumption": 7.7,
     "range_km": null,
     "acceleration_seconds": 7.7,
     "top_speed_kmh": 210,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "185 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "571 л"
+      }
+    ]
   },
   {
     "brand": "Kia",
@@ -307,21 +406,30 @@
     "horsepower": 150,
     "mileage": 0,
     "condition": "new",
-    "description": "Универсальный кроссовер для поездок каждый день.",
+    "description": "Универсальный кроссовер для города, трассы и загородных поездок. Двухлитровый бензиновый двигатель и полный привод AWD дополняются автоматической коробкой, высокой посадкой и вместительным багажником.",
     "photo": "/img/cars/vehicle-12.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Белый",
-    "trim": "2 л Luxury",
+    "trim": "Prestige",
     "torque_nm": 260,
     "fuel_consumption": 6.4,
     "range_km": null,
     "acceleration_seconds": 10,
     "top_speed_kmh": 200,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "181 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "591 л"
+      }
+    ]
   },
   {
     "brand": "Kia",
@@ -334,21 +442,30 @@
     "horsepower": 150,
     "mileage": 0,
     "condition": "new",
-    "description": "Комфортный седан с выразительным дизайном.",
+    "description": "Седан с выразительным силуэтом и просторным салоном. Демонстрационная комплектация сочетает бензиновый двигатель 2,0 л, автоматическую коробку и передний привод; автомобиль подходит для ежедневных поездок и дальних маршрутов.",
     "photo": "/img/cars/vehicle-13.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Красный",
-    "trim": "2 л Executive",
+    "trim": "GT-Line",
     "torque_nm": 260,
     "fuel_consumption": 5.5,
     "range_km": null,
     "acceleration_seconds": 10,
     "top_speed_kmh": 200,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "155 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "510 л"
+      }
+    ]
   },
   {
     "brand": "Tesla",
@@ -361,21 +478,30 @@
     "horsepower": 384,
     "mileage": 0,
     "condition": "new",
-    "description": "Электрический кроссовер с просторным багажником.",
+    "description": "Электрический кроссовер с просторным салоном и ровным полом второго ряда. Полный привод AWD и запас хода до 505 км указаны для демо-комплектации; вместительное багажное отделение удобно для семейных поездок.",
     "photo": "/img/cars/vehicle-14.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Серебристый",
-    "trim": "Long Range Sport",
+    "trim": "Long Range",
     "torque_nm": 810,
     "fuel_consumption": null,
     "range_km": 505,
     "acceleration_seconds": 3.9,
     "top_speed_kmh": 253,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "167 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "854 л"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -388,21 +514,30 @@
     "horsepower": 199,
     "mileage": 0,
     "condition": "new",
-    "description": "Практичный кроссовер для города и поездок.",
+    "description": "Практичный кроссовер с высокой посадкой и удобной посадкой пассажиров. В карточке указаны двигатель 2,5 л, автоматическая коробка и полный привод AWD; вместительный багажник подходит для поездок по городу и за его пределами.",
     "photo": "/img/cars/vehicle-15.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Серый",
-    "trim": "2.5 л Comfort",
+    "trim": "Style",
     "torque_nm": 350,
     "fuel_consumption": 7.7,
     "range_km": null,
     "acceleration_seconds": 7.5,
     "top_speed_kmh": 211,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "190 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "580 л"
+      }
+    ]
   },
   {
     "brand": "Toyota",
@@ -415,21 +550,29 @@
     "horsepower": 122,
     "mileage": 112000,
     "condition": "used",
-    "description": "Гибридный лифтбек с просторным багажником и экономичным силовым агрегатом.",
+    "description": "Гибридный лифтбек, который сочетает бензиновый мотор и электрическую часть силовой установки. Компактные габариты помогают в городе, а складываемый задний ряд и багажник дают больше места для повседневных вещей.",
     "photo": "/img/cars/vehicle-16.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Бежевый",
-    "trim": "1.8 л Style",
+    "trim": "Hybrid",
     "torque_nm": 210,
     "fuel_consumption": 5,
     "range_km": null,
     "acceleration_seconds": 12.3,
     "top_speed_kmh": 193,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "136 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "502 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 записи о ремонте ходовой части"
@@ -451,21 +594,29 @@
     "horsepower": 177,
     "mileage": 97000,
     "condition": "used",
-    "description": "Рамный пикап с грузовой платформой и полным приводом.",
+    "description": "Рамный пикап с дизельным двигателем 2,8 л и полным приводом 4WD. Двойная кабина рассчитана на пассажиров, а грузовая платформа позволяет перевозить оборудование и крупные вещи; в демо-карточке отмечены защитное покрытие и второй комплект ключей.",
     "photo": "/img/cars/vehicle-17.webp",
     "transmission": "automatic",
     "drive_type": "4wd",
     "doors": 5,
     "seats": 5,
     "color": "Чёрный",
-    "trim": "2.8 л Premium",
+    "trim": "Double Cab",
     "torque_nm": 430,
     "fuel_consumption": 6.8,
     "range_km": null,
     "acceleration_seconds": 8.5,
     "top_speed_kmh": 206,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "227 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "1000 л"
+      },
       {
         "name": "Оснащение",
         "value": "Защитное покрытие кузова (демо-карточка)"
@@ -487,21 +638,29 @@
     "horsepower": 99,
     "mileage": 148000,
     "condition": "used",
-    "description": "Компактный хэтчбек для городских поездок.",
+    "description": "Небольшой хэтчбек для манёвров в городе и повседневной эксплуатации. Двигатель 1,3 л, автоматическая коробка и передний привод указаны в демонстрационной комплектации; компактный кузов облегчает парковку.",
     "photo": "/img/cars/vehicle-18.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Синий",
-    "trim": "1.3 л Urban",
+    "trim": "Comfort",
     "torque_nm": 170,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 15,
     "top_speed_kmh": 188,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "145 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "286 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 обращения: тормозная система и плановое ТО"
@@ -519,21 +678,29 @@
     "horsepower": 129,
     "mileage": 207000,
     "condition": "used",
-    "description": "Седан с просторным салоном и мягкой подвеской.",
+    "description": "Седан для спокойных поездок с просторным салоном и мягкой настройкой подвески. Демо-версия оснащена бензиновым двигателем 1,8 л и автоматической коробкой; багажник подходит для чемоданов и вещей на выходные.",
     "photo": "/img/cars/vehicle-19.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Графитовый",
-    "trim": "1.8 л Luxury",
+    "trim": "Elegance",
     "torque_nm": 230,
     "fuel_consumption": 5,
     "range_km": null,
     "acceleration_seconds": 11.6,
     "top_speed_kmh": 195,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "150 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "509 л"
+      },
       {
         "name": "Кузов (демо-отметка)",
         "value": "Локальная окраска заднего крыла"
@@ -551,21 +718,29 @@
     "horsepower": 340,
     "mileage": 36000,
     "condition": "used",
-    "description": "Спортивное купе с задним приводом и рядным шестицилиндровым двигателем.",
+    "description": "Спортивное купе с задним приводом и трёхлитровым бензиновым двигателем. Низкая посадка, два места и выразительная управляемость задают характер модели; демо-карточка дополнена сервисными отметками и вторым комплектом ключей.",
     "photo": "/img/cars/vehicle-20.webp",
     "transmission": "automatic",
     "drive_type": "rwd",
     "doors": 2,
     "seats": 2,
     "color": "Белый",
-    "trim": "3 л Executive",
+    "trim": "GR",
     "torque_nm": 600,
     "fuel_consumption": 8.1,
     "range_km": null,
     "acceleration_seconds": 4.4,
     "top_speed_kmh": 243,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "119 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "290 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 обращения: тормозная система и регламентное обслуживание"
@@ -587,21 +762,29 @@
     "horsepower": 140,
     "mileage": 192000,
     "condition": "used",
-    "description": "Городской седан с компактным кузовом и удобным салоном.",
+    "description": "Компактный седан с понятной эргономикой и удобным обзором для городских маршрутов. Двигатель 1,8 л, автоматическая коробка и передний привод указаны для демонстрационной комплектации; салон рассчитан на пять человек.",
     "photo": "/img/cars/vehicle-21.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Красный",
-    "trim": "1.8 л Sport",
+    "trim": "Comfort",
     "torque_nm": 250,
     "fuel_consumption": 5,
     "range_km": null,
     "acceleration_seconds": 10.7,
     "top_speed_kmh": 197,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "150 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "389 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 записи о сцеплении и обслуживании тормозов"
@@ -619,21 +802,29 @@
     "horsepower": 185,
     "mileage": 118000,
     "condition": "used",
-    "description": "Седан с просторным вторым рядом и удобными сиденьями.",
+    "description": "Седан среднего класса с просторным вторым рядом и удобными креслами. Бензиновый двигатель 2,4 л и автоматическая коробка сочетаются с передним приводом; багажное отделение рассчитано на поездки с семьёй или коллегами.",
     "photo": "/img/cars/vehicle-22.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Серебристый",
-    "trim": "2.4 л Comfort",
+    "trim": "Executive",
     "torque_nm": 320,
     "fuel_consumption": 6.6,
     "range_km": null,
     "acceleration_seconds": 8.1,
     "top_speed_kmh": 208,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "150 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "447 л"
+      },
       {
         "name": "Владельцы (демо)",
         "value": "2 владельца по карточке"
@@ -651,21 +842,29 @@
     "horsepower": 184,
     "mileage": 84000,
     "condition": "used",
-    "description": "Семейный кроссовер с вместительным багажником.",
+    "description": "Семейный кроссовер с высокой посадкой, широким проёмом багажника и просторным вторым рядом. Демо-комплектация включает двигатель 2,4 л, автоматическую коробку и полный привод AWD для поездок в разную погоду.",
     "photo": "/img/cars/vehicle-23.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Серый",
-    "trim": "2.4 л Style",
+    "trim": "Elegance",
     "torque_nm": 320,
     "fuel_consumption": 7.5,
     "range_km": null,
     "acceleration_seconds": 8.2,
     "top_speed_kmh": 207,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "208 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "522 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "3 визита по регламенту обслуживания"
@@ -687,21 +886,29 @@
     "horsepower": 130,
     "mileage": 136000,
     "condition": "used",
-    "description": "Компактный хэтчбек с трансформируемым задним рядом.",
+    "description": "Компактный хэтчбек с трансформируемым салоном: задний ряд можно сложить, чтобы освободить место для багажа. Двигатель 1,5 л, автоматическая коробка и передний привод подойдут для повседневного городского использования.",
     "photo": "/img/cars/vehicle-24.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Бежевый",
-    "trim": "1.5 л Premium",
+    "trim": "Comfort",
     "torque_nm": 230,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 11.5,
     "top_speed_kmh": 195,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "135 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "354 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 отметки по обслуживанию подвески"
@@ -719,21 +926,29 @@
     "horsepower": 184,
     "mileage": 97000,
     "condition": "used",
-    "description": "Седан с отделкой салона из качественных материалов и плавным ходом.",
+    "description": "Седан с лаконичным интерьером, удобными креслами и сдержанной настройкой хода. В демо-карточке указаны бензиновый мотор 2,0 л, автоматическая коробка и задний привод; сервисная отметка помогает показать историю конкретного экземпляра.",
     "photo": "/img/cars/vehicle-25.webp",
     "transmission": "automatic",
     "drive_type": "rwd",
     "doors": 4,
     "seats": 5,
     "color": "Чёрный",
-    "trim": "2 л Urban",
+    "trim": "Avantgarde",
     "torque_nm": 320,
     "fuel_consumption": 5.5,
     "range_km": null,
     "acceleration_seconds": 8.2,
     "top_speed_kmh": 207,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "130 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "455 л"
+      },
       {
         "name": "Оснащение",
         "value": "Панорамная крыша и подогрев передних сидений (демо)"
@@ -751,21 +966,29 @@
     "horsepower": 170,
     "mileage": 174000,
     "condition": "used",
-    "description": "Комфортабельный седан бизнес-класса для дальних поездок.",
+    "description": "Комфортабельный седан для дальних поездок и ежедневных дел. Дизельный двигатель 2,1 л и автоматическая коробка дают спокойный характер движения; в карточке отдельно отмечены плановое обслуживание и детали оснащения.",
     "photo": "/img/cars/vehicle-26.webp",
     "transmission": "automatic",
     "drive_type": "rwd",
     "doors": 4,
     "seats": 5,
     "color": "Синий",
-    "trim": "2.1 л Luxury",
+    "trim": "Elegance",
     "torque_nm": 420,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 8.8,
     "top_speed_kmh": 204,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "140 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "540 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 ремонта: подвеска и датчик двигателя"
@@ -783,21 +1006,29 @@
     "horsepower": 422,
     "mileage": 42000,
     "condition": "used",
-    "description": "Рамный внедорожник с высоким клиренсом и полным приводом.",
+    "description": "Рамный внедорожник с высоким клиренсом, мощным бензиновым двигателем 4,0 л и полным приводом AWD. Высокая посадка и крупный кузов подходят для поездок с пассажирами и багажом; демо-карточка отмечает плановое обслуживание.",
     "photo": "/img/cars/vehicle-27.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Графитовый",
-    "trim": "4 л Executive",
+    "trim": "AMG Line",
     "torque_nm": 740,
     "fuel_consumption": 11.7,
     "range_km": null,
     "acceleration_seconds": 3.6,
     "top_speed_kmh": 262,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "241 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "667 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 плановых обслуживания, записи сохранены"
@@ -815,21 +1046,29 @@
     "horsepower": 367,
     "mileage": 51000,
     "condition": "used",
-    "description": "Представительский седан с просторным салоном.",
+    "description": "Представительский седан с просторным салоном, плавным ходом и продуманной посадкой пассажиров. Бензиновый двигатель 3,0 л и задний привод указаны для демонстрационной версии; отделка и оснащение ориентированы на комфорт в дороге.",
     "photo": "/img/cars/vehicle-28.webp",
     "transmission": "automatic",
     "drive_type": "rwd",
     "doors": 4,
     "seats": 5,
     "color": "Белый",
-    "trim": "3 л Sport",
+    "trim": "Long",
     "torque_nm": 640,
     "fuel_consumption": 8.1,
     "range_km": null,
     "acceleration_seconds": 4.1,
     "top_speed_kmh": 249,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "125 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "510 л"
+      },
       {
         "name": "Салон (демо-отметка)",
         "value": "Кожаная обивка, видимых повреждений нет"
@@ -847,21 +1086,29 @@
     "horsepower": 102,
     "mileage": 185000,
     "condition": "used",
-    "description": "Компактный хэтчбек с удобным управлением в городе.",
+    "description": "Компактный хэтчбек с удобной посадкой водителя и практичным салоном. Двигатель 1,6 л, автоматическая коробка и передний привод подходят для городских маршрутов; небольшие габариты упрощают парковку.",
     "photo": "/img/cars/vehicle-29.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Красный",
-    "trim": "1.6 л Comfort",
+    "trim": "Trendline",
     "torque_nm": 180,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 14.7,
     "top_speed_kmh": 188,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "140 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "350 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 ремонта: система охлаждения и тормоза"
@@ -879,21 +1126,29 @@
     "horsepower": 180,
     "mileage": 124000,
     "condition": "used",
-    "description": "Седан с вместительным багажником и просторным салоном.",
+    "description": "Седан для трассы и повседневных поездок с просторным салоном и большим багажником. Бензиновый двигатель 1,8 л и автоматическая коробка дополняют передний привод; в карточке предусмотрено место для вещей всей семьи.",
     "photo": "/img/cars/vehicle-30.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Серебристый",
-    "trim": "1.8 л Style",
+    "trim": "Comfortline",
     "torque_nm": 320,
     "fuel_consumption": 5,
     "range_km": null,
     "acceleration_seconds": 8.3,
     "top_speed_kmh": 206,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "145 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "586 л"
+      },
       {
         "name": "Комплект",
         "value": "Два комплекта ковриков"
@@ -911,21 +1166,29 @@
     "horsepower": 180,
     "mileage": 67000,
     "condition": "used",
-    "description": "Компактный кроссовер для города и загородных поездок.",
+    "description": "Кроссовер с высокой посадкой и удобным доступом к багажному отделению. Двухлитровый бензиновый мотор, автоматическая коробка и полный привод AWD в демонстрационной версии подходят для городских и загородных маршрутов.",
     "photo": "/img/cars/vehicle-31.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Серый",
-    "trim": "2 л Premium",
+    "trim": "R-Line",
     "torque_nm": 320,
     "fuel_consumption": 6.4,
     "range_km": null,
     "acceleration_seconds": 8.3,
     "top_speed_kmh": 206,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "191 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "615 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "3 записи о регламентном техническом обслуживании"
@@ -943,21 +1206,29 @@
     "horsepower": 105,
     "mileage": 151000,
     "condition": "used",
-    "description": "Городской седан с практичным багажником.",
+    "description": "Городской седан с простым салоном, удобным управлением и практичным багажником. Двигатель 1,6 л, автоматическая коробка и передний привод описывают демо-комплектацию; сервисные отметки вынесены отдельно в характеристики.",
     "photo": "/img/cars/vehicle-32.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Бежевый",
-    "trim": "1.6 л Urban",
+    "trim": "Highline",
     "torque_nm": 180,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 14.3,
     "top_speed_kmh": 189,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "163 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "460 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 ремонта: генератор и ходовая часть"
@@ -975,21 +1246,29 @@
     "horsepower": 170,
     "mileage": 137000,
     "condition": "used",
-    "description": "Седан с лаконичным интерьером и хорошей шумоизоляцией.",
+    "description": "Седан с лаконичным салоном и удобной шумоизоляцией для повседневной езды. Двигатель 1,8 л, автоматическая коробка и передний привод дополняются аккуратной посадкой и багажником для дорожных сумок.",
     "photo": "/img/cars/vehicle-33.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Чёрный",
-    "trim": "1.8 л Luxury",
+    "trim": "S line",
     "torque_nm": 300,
     "fuel_consumption": 5,
     "range_km": null,
     "acceleration_seconds": 8.8,
     "top_speed_kmh": 204,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "150 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "480 л"
+      },
       {
         "name": "Кузов (демо-отметка)",
         "value": "Записей о ремонте кузова нет"
@@ -1007,21 +1286,30 @@
     "horsepower": 245,
     "mileage": 0,
     "condition": "new",
-    "description": "Бизнес-седан с цифровой приборной панелью.",
+    "description": "Бизнес-седан с цифровой приборной панелью, просторным салоном и удобной посадкой водителя. Двухлитровый бензиновый двигатель и автоматическая коробка указаны в демонстрационной комплектации; автомобиль рассчитан на город и трассу.",
     "photo": "/img/cars/vehicle-34.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Синий",
-    "trim": "2 л Executive",
+    "trim": "Business",
     "torque_nm": 430,
     "fuel_consumption": 5.5,
     "range_km": null,
     "acceleration_seconds": 6.1,
     "top_speed_kmh": 221,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "145 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "530 л"
+      }
+    ]
   },
   {
     "brand": "Audi",
@@ -1034,21 +1322,29 @@
     "horsepower": 252,
     "mileage": 88000,
     "condition": "used",
-    "description": "Кроссовер с просторным салоном и полным приводом.",
+    "description": "Кроссовер с просторным салоном, высокой посадкой и полным приводом AWD. Бензиновый двигатель 2,0 л и автоматическая коробка подходят для семейных поездок; багажник вмещает дорожные сумки и повседневные покупки.",
     "photo": "/img/cars/vehicle-35.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Графитовый",
-    "trim": "2 л Sport",
+    "trim": "Quattro",
     "torque_nm": 440,
     "fuel_consumption": 6.4,
     "range_km": null,
     "acceleration_seconds": 6,
     "top_speed_kmh": 223,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "208 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "550 л"
+      },
       {
         "name": "Комплект",
         "value": "Багажный коврик и рейлинги"
@@ -1066,21 +1362,29 @@
     "horsepower": 190,
     "mileage": 129000,
     "condition": "used",
-    "description": "Кроссовер с удобной посадкой и вместительным салоном.",
+    "description": "Кроссовер с удобной посадкой и хорошим обзором дороги. Дизельный двигатель 2,0 л, автоматическая коробка и полный привод AWD указаны для демо-версии; багажный отсек подходит для поездок за город.",
     "photo": "/img/cars/vehicle-36.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Белый",
-    "trim": "2 л Comfort",
+    "trim": "xDrive20d",
     "torque_nm": 470,
     "fuel_consumption": 5.2,
     "range_km": null,
     "acceleration_seconds": 7.9,
     "top_speed_kmh": 209,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "204 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "550 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 записи: тормозные диски и регламентное ТО"
@@ -1098,21 +1402,29 @@
     "horsepower": 184,
     "mileage": 91000,
     "condition": "used",
-    "description": "Седан с просторным салоном и задним рядом для пассажиров.",
+    "description": "Седан с просторным вторым рядом и удобным багажным отделением. Бензиновый двигатель 2,0 л и автоматическая коробка сочетаются с задним приводом; в демонстрационной карточке перечислены характеристики и сервисные записи.",
     "photo": "/img/cars/vehicle-37.webp",
     "transmission": "automatic",
     "drive_type": "rwd",
     "doors": 4,
     "seats": 5,
     "color": "Красный",
-    "trim": "2 л Style",
+    "trim": "Business",
     "torque_nm": 320,
     "fuel_consumption": 5.5,
     "range_km": null,
     "acceleration_seconds": 8.2,
     "top_speed_kmh": 207,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "140 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "530 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 обращения: подвеска и аккумулятор"
@@ -1130,21 +1442,29 @@
     "horsepower": 105,
     "mileage": 178000,
     "condition": "used",
-    "description": "Компактный хэтчбек с выразительным дизайном кузова.",
+    "description": "Компактный хэтчбек для коротких городских маршрутов и ежедневных дел. Двигатель 1,6 л, автоматическая коробка и передний привод дополняются удобным доступом к салону и складным задним рядом.",
     "photo": "/img/cars/vehicle-38.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Серебристый",
-    "trim": "1.6 л Premium",
+    "trim": "Touring",
     "torque_nm": 180,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 14.3,
     "top_speed_kmh": 189,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "155 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "340 л"
+      },
       {
         "name": "Владельцы (демо)",
         "value": "1 владелец по карточке"
@@ -1162,21 +1482,30 @@
     "horsepower": 194,
     "mileage": 0,
     "condition": "new",
-    "description": "Кроссовер с удобным салоном и высоким дорожным просветом.",
+    "description": "Кроссовер с высокой посадкой, удобным салоном и дорожным просветом для загородных поездок. Демо-комплектация включает двигатель 2,5 л, автоматическую коробку и полный привод AWD; багажник рассчитан на семейные вещи.",
     "photo": "/img/cars/vehicle-39.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Серый",
-    "trim": "2.5 л Urban",
+    "trim": "Supreme",
     "torque_nm": 340,
     "fuel_consumption": 7.7,
     "range_km": null,
     "acceleration_seconds": 7.7,
     "top_speed_kmh": 210,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "192 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "506 л"
+      }
+    ]
   },
   {
     "brand": "Mazda",
@@ -1189,21 +1518,29 @@
     "horsepower": 150,
     "mileage": 109000,
     "condition": "used",
-    "description": "Седан с просторным салоном и плавной управляемостью.",
+    "description": "Седан с просторным салоном и плавной управляемостью на длинном маршруте. Двигатель 2,0 л, автоматическая коробка и передний привод указаны в демо-комплектации; полезные размеры багажника подходят для поездок с багажом.",
     "photo": "/img/cars/vehicle-40.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Бежевый",
-    "trim": "2 л Luxury",
+    "trim": "Active",
     "torque_nm": 260,
     "fuel_consumption": 5.5,
     "range_km": null,
     "acceleration_seconds": 10,
     "top_speed_kmh": 200,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "165 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "480 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 записи о ремонте подвески"
@@ -1221,21 +1558,29 @@
     "horsepower": 98,
     "mileage": 224000,
     "condition": "used",
-    "description": "Компактный автомобиль для ежедневных поездок.",
+    "description": "Компактный хэтчбек для повседневных поездок по городу. Двигатель 1,5 л, автоматическая коробка и передний привод дополняются небольшим кузовом и практичным салоном; карточка содержит пример сервисных отметок.",
     "photo": "/img/cars/vehicle-41.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Чёрный",
-    "trim": "1.5 л Executive",
+    "trim": "Comfort",
     "torque_nm": 170,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 15,
     "top_speed_kmh": 188,
-    "warranty_months": 0,
+    "warranty_months": 6,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "140 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "355 л"
+      },
       {
         "name": "Особенность",
         "value": "Небольшой расход и простое обслуживание (демо-описание)"
@@ -1253,21 +1598,29 @@
     "horsepower": 144,
     "mileage": 105000,
     "condition": "used",
-    "description": "Городской кроссовер с удобной высокой посадкой.",
+    "description": "Городской кроссовер с высокой посадкой и обзором, удобным для плотного потока. Двухлитровый бензиновый двигатель, автоматическая коробка и полный привод AWD указаны для демонстрационной версии; в заметках есть сервисные обращения.",
     "photo": "/img/cars/vehicle-42.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Синий",
-    "trim": "2 л Sport",
+    "trim": "Tekna",
     "torque_nm": 250,
     "fuel_consumption": 6.4,
     "range_km": null,
     "acceleration_seconds": 10.4,
     "top_speed_kmh": 198,
-    "warranty_months": 0,
+    "warranty_months": 12,
     "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "200 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "430 л"
+      },
       {
         "name": "История сервиса (демо)",
         "value": "2 обращения: ходовая часть и кондиционер"
@@ -1285,21 +1638,30 @@
     "horsepower": 171,
     "mileage": 69000,
     "condition": "used",
-    "description": "Семейный кроссовер с большим багажным отделением.",
+    "description": "Семейный кроссовер с увеличенным багажным отделением и высокой посадкой. Двигатель 2,5 л, автоматическая коробка и полный привод AWD в демо-карточке подойдут для города и дальних поездок; задний ряд рассчитан на пассажиров и вещи.",
     "photo": "/img/cars/vehicle-43.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Графитовый",
-    "trim": "2.5 л Comfort",
+    "trim": "LE",
     "torque_nm": 300,
     "fuel_consumption": 7.7,
     "range_km": null,
     "acceleration_seconds": 8.8,
     "top_speed_kmh": 204,
-    "warranty_months": 0,
-    "specifications": []
+    "warranty_months": 12,
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "210 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "565 л"
+      }
+    ]
   },
   {
     "brand": "Lada",
@@ -1312,21 +1674,30 @@
     "horsepower": 87,
     "mileage": 155000,
     "condition": "used",
-    "description": "Бюджетный седан с простым салоном и вместительным багажником.",
+    "description": "Практичный седан с простым салоном, умеренными расходами на обслуживание и удобным багажником. Бензиновый двигатель 1,6 л, автоматическая коробка и передний привод указаны для демо-комплектации.",
     "photo": "/img/cars/vehicle-44.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Белый",
-    "trim": "1.6 л Style",
+    "trim": "Comfort",
     "torque_nm": 150,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 15,
     "top_speed_kmh": 185,
-    "warranty_months": 0,
-    "specifications": []
+    "warranty_months": 6,
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "180 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "520 л"
+      }
+    ]
   },
   {
     "brand": "Lada",
@@ -1339,21 +1710,30 @@
     "horsepower": 106,
     "mileage": 0,
     "condition": "new",
-    "description": "Седан для повседневных поездок с просторным салоном.",
+    "description": "Седан для ежедневных поездок с просторным салоном и удобной посадкой. Двигатель 1,6 л, автоматическая коробка и передний привод дополняются багажником для повседневных вещей; в карточке указана комплектация Comfort.",
     "photo": "/img/cars/vehicle-45.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Красный",
-    "trim": "1.6 л Premium",
+    "trim": "Comfort",
     "torque_nm": 190,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 14.2,
     "top_speed_kmh": 189,
     "warranty_months": 36,
-    "specifications": []
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "178 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "480 л"
+      }
+    ]
   },
   {
     "brand": "Skoda",
@@ -1366,21 +1746,30 @@
     "horsepower": 102,
     "mileage": 157000,
     "condition": "used",
-    "description": "Лифтбек с большим багажным отделением.",
+    "description": "Лифтбек с крупным багажным проёмом и складываемым задним рядом. Двигатель 1,6 л, автоматическая коробка и передний привод в демонстрационной версии делают его практичным для города, семейных дел и поездок за город.",
     "photo": "/img/cars/vehicle-46.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 5,
     "seats": 5,
     "color": "Серебристый",
-    "trim": "1.6 л Urban",
+    "trim": "Style",
     "torque_nm": 180,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 14.7,
     "top_speed_kmh": 188,
-    "warranty_months": 0,
-    "specifications": []
+    "warranty_months": 6,
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "155 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "590 л"
+      }
+    ]
   },
   {
     "brand": "Skoda",
@@ -1393,21 +1782,30 @@
     "horsepower": 180,
     "mileage": 62000,
     "condition": "used",
-    "description": "Просторный семейный кроссовер с возможностью семиместной компоновки.",
+    "description": "Просторный семейный кроссовер с высокой посадкой и возможностью семиместной компоновки. Двухлитровый двигатель, автоматическая коробка и полный привод AWD указаны для демо-версии; трансформация салона помогает разместить пассажиров и багаж.",
     "photo": "/img/cars/vehicle-47.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Серый",
-    "trim": "2 л Luxury",
+    "trim": "Style",
     "torque_nm": 320,
     "fuel_consumption": 6.4,
     "range_km": null,
     "acceleration_seconds": 8.3,
     "top_speed_kmh": 206,
-    "warranty_months": 0,
-    "specifications": []
+    "warranty_months": 12,
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "187 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "720 л"
+      }
+    ]
   },
   {
     "brand": "Renault",
@@ -1420,21 +1818,30 @@
     "horsepower": 90,
     "mileage": 199000,
     "condition": "used",
-    "description": "Практичный бюджетный седан с простым салоном.",
+    "description": "Бюджетный седан для ежедневных поездок с простым и понятным салоном. Двигатель 1,6 л, автоматическая коробка и передний привод описывают демонстрационную комплектацию; багажник подходит для покупок и дорожных сумок.",
     "photo": "/img/cars/vehicle-48.webp",
     "transmission": "automatic",
     "drive_type": "fwd",
     "doors": 4,
     "seats": 5,
     "color": "Бежевый",
-    "trim": "1.6 л Executive",
+    "trim": "Expression",
     "torque_nm": 160,
     "fuel_consumption": 4.8,
     "range_km": null,
     "acceleration_seconds": 15,
     "top_speed_kmh": 186,
-    "warranty_months": 0,
-    "specifications": []
+    "warranty_months": 6,
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "155 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "510 л"
+      }
+    ]
   },
   {
     "brand": "Renault",
@@ -1447,21 +1854,30 @@
     "horsepower": 143,
     "mileage": 116000,
     "condition": "used",
-    "description": "Компактный автомобиль с высоким клиренсом и полным приводом.",
+    "description": "Компактный внедорожник с высоким клиренсом и полным приводом AWD. Двухлитровый бензиновый двигатель и автоматическая коробка подходят для городских поездок и грунтовых дорог; в демо-карточке указаны записи по ходовой части.",
     "photo": "/img/cars/vehicle-49.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 5,
     "color": "Чёрный",
-    "trim": "2 л Sport",
+    "trim": "Privilege",
     "torque_nm": 250,
     "fuel_consumption": 6.4,
     "range_km": null,
     "acceleration_seconds": 10.5,
     "top_speed_kmh": 198,
-    "warranty_months": 0,
-    "specifications": []
+    "warranty_months": 12,
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "205 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "475 л"
+      }
+    ]
   },
   {
     "brand": "Kia",
@@ -1474,20 +1890,29 @@
     "horsepower": 200,
     "mileage": 79000,
     "condition": "used",
-    "description": "Семейный кроссовер с просторным салоном.",
+    "description": "Семейный кроссовер с просторным салоном, высокой посадкой и удобным доступом к багажнику. Дизельный двигатель 2,2 л, автоматическая коробка и полный привод AWD указаны для демо-комплектации; семь мест помогают гибко разместить пассажиров.",
     "photo": "/img/cars/vehicle-50.webp",
     "transmission": "automatic",
     "drive_type": "awd",
     "doors": 5,
     "seats": 7,
     "color": "Синий",
-    "trim": "2.2 л Comfort",
+    "trim": "Premium",
     "torque_nm": 490,
     "fuel_consumption": 5.6,
     "range_km": null,
     "acceleration_seconds": 7.5,
     "top_speed_kmh": 211,
-    "warranty_months": 0,
-    "specifications": []
+    "warranty_months": 12,
+    "specifications": [
+      {
+        "name": "Клиренс",
+        "value": "176 мм"
+      },
+      {
+        "name": "Объём багажника",
+        "value": "608 л"
+      }
+    ]
   }
 ]

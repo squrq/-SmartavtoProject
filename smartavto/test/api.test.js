@@ -17,6 +17,7 @@ const Car = require('../src/models/carModel');
 const User = require('../src/models/userModel');
 const Request = require('../src/models/requestModel');
 const UserAvatar = require('../src/models/userAvatarModel');
+const catalog = require('../db/catalog.json');
 
 let server;
 let baseUrl;
@@ -34,6 +35,22 @@ after(async () => {
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
   await pool.end();
+});
+
+test('all demo cars have complete detail fields and individual descriptions', () => {
+  assert.equal(catalog.length, 50);
+  assert.equal(new Set(catalog.map((car) => car.description)).size, 50);
+  for (const car of catalog) {
+    assert.ok(car.description.length >= 180, `${car.brand} ${car.model} needs a detailed description`);
+    for (const field of ['transmission', 'drive_type', 'doors', 'seats', 'color', 'trim',
+      'torque_nm', 'acceleration_seconds', 'top_speed_kmh', 'warranty_months']) {
+      assert.notEqual(car[field], null, `${car.brand} ${car.model} is missing ${field}`);
+      assert.notEqual(car[field], undefined, `${car.brand} ${car.model} is missing ${field}`);
+    }
+    assert.ok(car.specifications.some((item) => item.name === 'Клиренс'));
+    assert.ok(car.specifications.some((item) => item.name === 'Объём багажника'));
+  }
+  assert.equal(catalog.filter((car) => car.specifications.length > 2).length, 25);
 });
 
 test('health endpoint responds without database access', async () => {
