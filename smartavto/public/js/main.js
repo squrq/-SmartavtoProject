@@ -337,6 +337,7 @@ function refreshAvatars() {
   paintAvatar(header, state.user);
   paintAvatar($('#dashboard-avatar'), state.user);
   paintAvatar($('#profile-avatar'), state.user);
+  $('#profile-avatar').setAttribute('aria-label', `Аватар профиля: ${state.user.full_name}`);
   $('#avatar-remove').hidden = !state.user.avatar_url;
 }
 
@@ -1528,11 +1529,16 @@ async function findUser(event) {
     users.forEach((user) => {
       const row = node('article', 'user-result-row');
       const identity = node('div', 'user-result__identity');
-      identity.append(
+      const avatar = node('div', 'avatar avatar--user-result');
+      avatar.setAttribute('aria-hidden', 'true');
+      paintAvatar(avatar, user);
+      const details = node('div', 'user-result__details');
+      details.append(
         node('strong', '', user.full_name),
         node('span', '', `${user.phone || 'Телефон не указан'} · ${user.email}`),
         node('span', '', `${labels.role[user.role] || user.role}${user.is_blocked ? ' · Заблокирован' : ''} · заявок: ${user.requests_count}`),
       );
+      identity.append(avatar, details);
       const open = node('button', 'button button--accent', 'Открыть аккаунт');
       open.type = 'button';
       open.addEventListener('click', () => loadAdminUser(user.id));
@@ -1554,8 +1560,13 @@ async function loadAdminUser(id) {
     detail.replaceChildren();
 
     const heading = node('div', 'user-detail__heading');
-    const identity = node('div');
-    identity.append(node('h4', '', user.full_name), node('p', '', `${user.phone || 'Телефон не указан'} · ${user.email}`));
+    const identity = node('div', 'user-detail__identity');
+    const avatar = node('div', 'avatar avatar--user-detail');
+    avatar.setAttribute('aria-hidden', 'true');
+    paintAvatar(avatar, user);
+    const summary = node('div');
+    summary.append(node('h4', '', user.full_name), node('p', '', `${user.phone || 'Телефон не указан'} · ${user.email}`));
+    identity.append(avatar, summary);
     const stateLabel = node('span', `user-state${user.is_blocked ? ' is-blocked' : ''}`, user.is_blocked ? 'Заблокирован' : 'Активен');
     heading.append(identity, stateLabel);
     detail.append(heading);
@@ -1733,34 +1744,59 @@ $('#avatar-file').addEventListener('change', async event => {
   const file = event.currentTarget.files[0];
   event.currentTarget.value = '';
   if (!file) return;
+  const status = $('#avatar-status');
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-    setMessage('#profile-message', 'Выберите JPEG, PNG или WebP размером до 5 МБ.');
+    status.textContent = 'Выберите JPEG, PNG или WebP размером до 5 МБ.';
+    status.classList.remove('is-success');
+    status.classList.add('is-error');
     return;
   }
   const data = new FormData();
   data.append('avatar', file);
-  setMessage('#profile-message', 'Загружаем фото…');
+  const chooseButton = $('#avatar-choose');
+  const removeButton = $('#avatar-remove');
+  chooseButton.disabled = true;
+  removeButton.disabled = true;
+  status.textContent = 'Загружаем фото…';
+  status.classList.remove('is-success', 'is-error');
   try {
     const response = await fetch('/api/auth/me/avatar', {
       method: 'POST', headers: { Authorization: `Bearer ${state.token}` }, body: data,
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.message || 'Не удалось загрузить фото');
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.message || 'Не удалось загрузить фото');
     state.user = result.user;
     refreshAvatars();
-    setMessage('#profile-message', 'Фото обновлено', true);
+    status.textContent = 'Фото профиля обновлено.';
+    status.classList.add('is-success');
   } catch (error) {
-    setMessage('#profile-message', error.message);
+    status.textContent = error.message;
+    status.classList.add('is-error');
+  } finally {
+    chooseButton.disabled = false;
+    removeButton.disabled = !state.user?.avatar_url;
   }
 });
+$('#avatar-choose').addEventListener('click', () => $('#avatar-file').click());
 $('#avatar-remove').addEventListener('click', async () => {
+  const button = $('#avatar-remove');
+  const status = $('#avatar-status');
+  button.disabled = true;
+  $('#avatar-choose').disabled = true;
+  status.textContent = 'Удаляем фото…';
+  status.classList.remove('is-success', 'is-error');
   try {
     const result = await callApi('/auth/me/avatar', { method: 'DELETE' });
     state.user = result.user;
     refreshAvatars();
-    setMessage('#profile-message', 'Фото удалено', true);
+    status.textContent = 'Фото профиля удалено.';
+    status.classList.add('is-success');
   } catch (error) {
-    setMessage('#profile-message', error.message);
+    status.textContent = error.message;
+    status.classList.add('is-error');
+  } finally {
+    button.disabled = !state.user?.avatar_url;
+    $('#avatar-choose').disabled = false;
   }
 });
 $('#support-form').addEventListener('submit', async event => {
