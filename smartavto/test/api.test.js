@@ -79,6 +79,13 @@ test('the static storefront is served by the same Express app', async () => {
   assert.match(response.headers.get('content-type'), /text\/html/);
 });
 
+test('the account avatar is the only cabinet control in the header', async () => {
+  const response = await fetch(`${baseUrl}/`);
+  const html = await response.text();
+  assert.match(html, /id="header-account"[^>]*href="\/cabinet"/);
+  assert.doesNotMatch(html, /id="nav-cabinet"/);
+});
+
 test('the storefront vehicle illustration is served locally', async () => {
   const response = await fetch(`${baseUrl}/img/hero-car.svg`);
   assert.equal(response.status, 200);
