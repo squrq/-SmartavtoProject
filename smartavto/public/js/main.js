@@ -1752,7 +1752,7 @@ $('#avatar-crop-save').addEventListener('click', async event => {
     cropStatus.textContent = error.message || 'Не удалось подготовить фото.';
   } finally {
     button.disabled = false;
-    if ($('#avatar-crop-dialog').open) closeButtons.forEach(closeButton => { closeButton.disabled = false; });
+    closeButtons.forEach(closeButton => { closeButton.disabled = false; });
   }
 });
 $('#avatar-remove').addEventListener('click', async () => {
