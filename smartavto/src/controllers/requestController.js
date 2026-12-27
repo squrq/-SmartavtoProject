@@ -7,6 +7,13 @@ exports.create = asyncHandler(async (req, res) => {
     throw new HttpError(400, 'Для покупки войдите в аккаунт и выберите автомобиль');
   }
   const created = await Request.create({ ...req.body, user_id: req.user ? req.user.id : null });
+  if (created.outcome === 'open_purchase_exists') {
+    return res.status(409).json({
+      message: 'У вас уже есть открытая заявка по автомобилю. Завершите её, чтобы создать новую.',
+      code: 'OPEN_PURCHASE_EXISTS',
+      request_id: created.request_id,
+    });
+  }
   res.status(201).json(created);
 });
 

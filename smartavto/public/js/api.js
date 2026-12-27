@@ -17,6 +17,7 @@ export async function api(path, { method = 'GET', body, token } = {}) {
       error.status = res.status;
       error.code = data?.code;
       error.details = data?.errors;
+      error.requestId = data?.request_id;
       throw error;
     }
     return data;

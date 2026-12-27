@@ -1043,3 +1043,8 @@ body { background: var(--paper); color: var(--ink); }
   #filters .filter-search, #filters .filter-submit { grid-column: span 2; }
   #filters input, #filters select { font-size: 11px; }
 }
+
+.request-vehicle-share[href] { color: var(--ink); text-decoration: none; transition: border-color .18s ease, background .18s ease; }
+.request-vehicle-share[href]:hover, .request-vehicle-share[href]:focus-visible { border-color: var(--accent-dark); background: var(--surface-raised); }
+.request-card--owner { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 780px) { .request-card--owner { grid-template-columns: minmax(0, 1fr); } }

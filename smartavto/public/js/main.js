@@ -338,6 +338,13 @@ async function loadCars() {
       return;
     }
     for (const car of cars) list.append(createCarCard(car));
+    const sharedCarId = new URLSearchParams(location.search).get('car');
+    if (sharedCarId && page === 'catalog' && /^\d+$/.test(sharedCarId)) {
+      const url = new URL(location.href);
+      url.searchParams.delete('car');
+      history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      await openCarDetails(sharedCarId);
+    }
   } catch (error) {
     status.textContent = error.message;
     $('#cars').replaceChildren();
@@ -502,6 +509,14 @@ async function createPurchaseRequest(car, trigger) {
     trigger.textContent = 'Создаём заявку…';
   }
   try {
+    const currentRequests = await callApi('/requests/mine');
+    const existing = currentRequests.find(request => request.type === 'purchase'
+      && request.car_id && ['new', 'in_progress'].includes(request.status));
+    if (existing) {
+      showToast(`У вас уже есть открытая заявка №${existing.id}. Открыл её.`);
+      location.assign(`/cabinet?tab=my-requests&request=${existing.id}`);
+      return;
+    }
     const request = await callApi('/requests', {
       method: 'POST',
       body: {
@@ -516,7 +531,12 @@ async function createPurchaseRequest(car, trigger) {
     showToast('Заявка на автомобиль создана. Машина приложена к заявке.');
     location.assign(`/cabinet?tab=my-requests&request=${request.id}`);
   } catch (error) {
-    showToast(error.message || 'Не удалось создать заявку на автомобиль.', true);
+    if (error.requestId) {
+      showToast(`У вас уже есть открытая заявка №${error.requestId}. Открыл её.`);
+      location.assign(`/cabinet?tab=my-requests&request=${error.requestId}`);
+    } else {
+      showToast(error.message || 'Не удалось создать заявку на автомобиль.', true);
+    }
   } finally {
     if (trigger?.isConnected) {
       trigger.disabled = false;
@@ -622,23 +642,26 @@ function statusSelect(request) {
 }
 
 function createRequestCard(request, canManage = false) {
-  const card = node('article', 'request-card');
+  const card = node('article', `request-card${canManage ? '' : ' request-card--owner'}`);
   const primary = node('div', 'request-card__primary');
-  primary.append(node('strong', '', request.name), node('span', '', `${labels.requestType[request.type] || 'Обращение'}${request.car ? ` · ${request.car}` : ''}`));
+  primary.append(node('strong', '', canManage ? request.name : 'Моя заявка'), node('span', '', `${labels.requestType[request.type] || 'Обращение'}${request.car ? ` · ${request.car}` : ''}`));
   if (request.manager_name) primary.append(node('span', 'request-card__manager', `Ответственный: ${request.manager_name}`));
   if (request.message) primary.append(node('span', 'request-card__description', request.message));
   if (request.car_snapshot?.price) {
     primary.append(node('span', 'request-card__manager', `Цена при заявке: ${formatPrice(request.car_snapshot.price)}`));
   }
 
-  const contact = node('div', 'request-card__contact');
-  const tel = node('a', '', request.phone);
-  tel.href = `tel:${request.phone.replace(/[^+\d]/g, '')}`;
-  contact.append(tel);
-  if (request.email) {
-    const mail = node('a', '', request.email);
-    mail.href = `mailto:${request.email}`;
-    contact.append(mail);
+  let contact = null;
+  if (canManage) {
+    contact = node('div', 'request-card__contact');
+    const tel = node('a', '', request.phone);
+    tel.href = `tel:${request.phone.replace(/[^+\d]/g, '')}`;
+    contact.append(tel);
+    if (request.email) {
+      const mail = node('a', '', request.email);
+      mail.href = `mailto:${request.email}`;
+      contact.append(mail);
+    }
   }
 
   const controls = node('div', 'request-card__controls');
@@ -679,7 +702,9 @@ function createRequestCard(request, canManage = false) {
     if (opening && !thread.dataset.loaded) await loadRequestThread(request, thread);
   });
   controls.append(conversationButton);
-  card.append(primary, contact, controls);
+  card.append(primary);
+  if (contact) card.append(contact);
+  card.append(controls);
   if (!canManage && !request.manager_name && request.type !== 'purchase') {
     card.append(node('p', 'request-card__stage', 'Оператор ещё не принял обращение. Ответ появится здесь.'));
   }
@@ -701,14 +726,34 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+function createVehicleShare(request) {
+  if (!request.car) return null;
+  const vehicle = node(request.car_id ? 'a' : 'div', 'request-vehicle-share');
+  if (request.car_id) {
+    vehicle.href = `/catalog?car=${encodeURIComponent(request.car_id)}`;
+    vehicle.setAttribute('aria-label', `Открыть автомобиль ${request.car} в каталоге`);
+  }
+  if (request.car_image) {
+    const image = node('img');
+    image.src = request.car_image;
+    image.alt = '';
+    image.loading = 'lazy';
+    vehicle.append(image);
+  }
+  const details = node('span');
+  details.append(node('small', '', 'Автомобиль в заявке'), node('strong', '', request.car));
+  vehicle.append(details);
+  return vehicle;
+}
+
 function renderThreadMessages(messages) {
   const list = node('div', 'request-thread__messages');
   if (!messages.length) list.append(node('p', 'panel-message', 'Сообщений пока нет.'));
   for (const message of messages) {
     const own = Number(message.sender_user_id) === Number(state.user?.id);
     const item = node('article', `request-thread__message${own ? ' is-own' : ''}`);
-    const sender = message.sender_name || 'SmartAvto';
-    const role = labels.role[message.sender_role] || '';
+    const sender = own ? 'Вы' : message.sender_name || 'SmartAvto';
+    const role = own ? '' : labels.role[message.sender_role] || '';
     const identity = node('div', 'thread-identity');
     const avatar = node('span', 'avatar avatar--small');
     paintAvatar(avatar, { full_name: sender, avatar_url: message.sender_avatar });
@@ -744,20 +789,8 @@ async function loadRequestThread(request, container) {
     } else if (!request.assigned_operator_id && state.user?.role === 'user') {
       container.append(node('p', 'request-thread__assigned', 'Оператор ещё не принял обращение. Вы можете оставить сообщение.'));
     }
-    if (request.car) {
-      const vehicle = node('div', 'request-vehicle-share');
-      if (request.car_image) {
-        const image = node('img');
-        image.src = request.car_image;
-        image.alt = '';
-        image.loading = 'lazy';
-        vehicle.append(image);
-      }
-      const details = node('span');
-      details.append(node('small', '', 'Автомобиль в заявке'), node('strong', '', request.car));
-      vehicle.append(details);
-      container.append(vehicle);
-    }
+    const vehicle = createVehicleShare(request);
+    if (vehicle) container.append(vehicle);
     container.append(renderThreadMessages(messages));
     container.dataset.requestId = request.id;
     if (['done', 'rejected'].includes(request.status)) {
@@ -961,7 +994,10 @@ async function loadSupport(preferredId = selectedSupportRequestId) {
     renderSupportConversations(conversations, selectedSupportRequestId);
     list.dataset.lastMessageId = lastMessageId;
     watchedSupport = { id: request.id, lastMessageId, status: request.status, managerName: request.manager_name || '' };
-    list.replaceChildren(renderThreadMessages(messages));
+    list.replaceChildren();
+    const vehicle = createVehicleShare(request);
+    if (vehicle) list.append(vehicle);
+    list.append(renderThreadMessages(messages));
     $('#support-operator').textContent = request.manager_name || 'Команда SmartAvto';
     $('#support-chat-status').textContent = `${supportConversationTitle(request)} · ${labels.status[request.status] || 'Открыто'}`;
     list.scrollTop = list.scrollHeight;
