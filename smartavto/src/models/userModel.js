@@ -27,7 +27,7 @@ const findByPhone = async (phone) =>
 
 const searchByPhone = async (digits) =>
   (await db.query(
-    `SELECT u.id, u.full_name, u.email, u.phone, u.role, u.is_blocked, u.created_at,
+    `SELECT u.id, u.full_name, u.email, u.phone, u.avatar_url, u.role, u.is_blocked, u.created_at,
             COUNT(r.id)::int AS requests_count
      FROM users u
      LEFT JOIN requests r ON r.user_id = u.id

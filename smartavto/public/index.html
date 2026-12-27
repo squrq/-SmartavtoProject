@@ -103,11 +103,15 @@
       <div class="panel-heading"><div><h3>Мои данные</h3><p>Обновите контактные данные для связи с автосалоном</p></div></div>
       <form class="profile-form" id="profile-form">
         <div class="avatar-editor">
-          <div class="avatar avatar--large" id="profile-avatar"></div>
-          <div class="avatar-editor__actions">
-            <label class="button button--quiet" for="avatar-file">Изменить фото</label>
-            <input class="sr-only" id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp">
-            <button class="button button--quiet" id="avatar-remove" type="button">Удалить фото</button>
+            <div class="avatar avatar--large" id="profile-avatar" role="img" aria-label="Аватар профиля"></div>
+            <div class="avatar-editor__body">
+              <div class="avatar-editor__actions">
+                <button class="button button--quiet" id="avatar-choose" type="button">Выбрать фото</button>
+                <input class="sr-only" id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Выберите фото профиля" aria-describedby="avatar-help">
+                <button class="button button--quiet" id="avatar-remove" type="button" hidden>Удалить фото</button>
+              </div>
+              <p class="avatar-editor__help" id="avatar-help">JPEG, PNG или WebP, до 5 МБ. Фото появится в профиле после загрузки.</p>
+              <p class="avatar-editor__status" id="avatar-status" role="status" aria-live="polite"></p>
           </div>
         </div>
         <div class="editor-grid">
