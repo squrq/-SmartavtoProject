@@ -485,6 +485,14 @@ function openRequest(type = 'consultation', car = null, trigger = null) {
   $('#request-dialog').showModal();
 }
 
+function startConsultation() {
+  if (!state.user) {
+    openRequest();
+    return;
+  }
+  location.assign('/cabinet?tab=support&new=1');
+}
+
 async function createPurchaseRequest(car, trigger) {
   if (trigger?.disabled) return;
   const phone = String(state.user?.phone || '').trim();
@@ -565,7 +573,11 @@ function openDashboard(tab = new URLSearchParams(location.search).get('tab') || 
   $('#users-panel').classList.toggle('hidden', tab !== 'users');
   if (tab === 'profile') loadProfile();
   if (tab === 'my-requests') loadMyRequests();
-  if (tab === 'support') loadSupport();
+  if (tab === 'support') {
+    supportNewConversation = new URLSearchParams(location.search).get('new') === '1';
+    if (supportNewConversation) selectedSupportRequestId = null;
+    loadSupport();
+  }
   if (tab === 'requests') { staffUnreadMessages = 0; updateStaffUnread(); loadRequests(); }
   if (tab === 'cars') loadAdminCars();
 }
@@ -908,6 +920,11 @@ async function loadSupport(preferredId = selectedSupportRequestId) {
     const requests = await callApi('/requests/mine');
     const conversations = requests.filter(request => ['support', 'consultation', 'purchase'].includes(request.type)
       && ['new', 'in_progress'].includes(request.status));
+    if (supportNewConversation
+      && conversations.filter(request => request.type === 'support').length >= MAX_OPEN_SUPPORT_CONVERSATIONS) {
+      supportNewConversation = false;
+      showToast('У вас уже 3 открытых обращения в поддержку. Новое можно начать после закрытия одного из них.', true);
+    }
     supportConversations = conversations;
     if (!supportNewConversation) {
       const preferred = conversations.find(request => String(request.id) === String(preferredId));
@@ -928,6 +945,7 @@ async function loadSupport(preferredId = selectedSupportRequestId) {
       $('#support-chat-status').textContent = supportNewConversation
         ? 'Новое обращение в поддержку'
         : 'Обычно отвечаем в течение рабочего дня';
+      if (supportNewConversation) $('#support-message').focus();
       watchedSupport = { id: null, lastMessageId: 0, status: null, managerName: '' };
       return;
     }
@@ -1926,7 +1944,7 @@ $('#car-photos').addEventListener('change', async event => {
 });
 $('#add-spec').addEventListener('click', () => addSpecRow());
 $('#user-lookup').addEventListener('submit', findUser);
-$$('[data-consultation]').forEach((button) => button.addEventListener('click', () => openRequest()));
+$$('[data-consultation]').forEach((button) => button.addEventListener('click', startConsultation));
 $('#request-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
